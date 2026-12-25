@@ -1,0 +1,15 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.egg-info/
+
+# Datos personales y secretos: nunca se suben al repositorio
+.env
+datos/
+*.eml
+*.xlsx
+*.pdf
+credentials*.json
+token*.json
+*.db
+*.db-*

@@ -1,0 +1,39 @@
+"""Tipos que comparten los lectores y el resto de la aplicación."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+from enum import StrEnum
+
+
+class Tipo(StrEnum):
+    GASTO = "gasto"
+    DEVOLUCION = "devolucion"
+    INGRESO = "ingreso"
+
+
+@dataclass(frozen=True)
+class Movimiento:
+    tipo: Tipo
+    monto: Decimal
+    moneda: str  # "PEN" o "USD"
+    fecha: datetime  # siempre con zona horaria de Lima
+    contraparte: str  # comercio o persona, tal como llega
+    fuente: str  # "bcp", "io" o "yape"
+    operacion: str | None = None  # el reporte de Yape no la incluye
+    tarjeta: str | None = None  # últimos cuatro dígitos
+    detalle: str | None = None
+
+
+@dataclass(frozen=True)
+class Lectura:
+    """Resultado de leer un correo.
+
+    - Con `movimientos`: se entendió.
+    - Con `ignorado`: se entendió y no es un gasto.
+    - Con `error`: va a "Por revisar". Nunca se descarta en silencio.
+    """
+
+    movimientos: tuple[Movimiento, ...] = ()
+    ignorado: str | None = None
+    error: str | None = None
