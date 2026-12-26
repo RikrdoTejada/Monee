@@ -20,7 +20,7 @@ from requests import RequestException
 
 from .almacen import Almacen
 from .cambio import Bcrp, ErrorCambio, actualizar_cambio
-from .gmail import Gmail
+from .gmail import ErrorGmail, Gmail
 from .lectores.valores import LIMA
 from .sincronizar import sincronizar
 
@@ -54,6 +54,9 @@ def _revisar(gmail: Gmail, almacen: Almacen, inicio: datetime) -> bool:
         total = sincronizar(gmail, almacen, inicio)
     except RefreshError:
         registro.error("Gmail rechazó el token. Ejecuta de nuevo: python -m monee.autorizar")
+        return False
+    except ErrorGmail as error:
+        registro.warning("Gmail rechazó la consulta (%s)", error)
         return False
     except (GoogleAuthError, RequestException) as error:
         registro.warning("No se pudo leer Gmail (%s); se reintentará", type(error).__name__)

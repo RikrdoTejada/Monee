@@ -7,7 +7,7 @@ import requests
 from ejemplos import BCP, YAPE, crudo
 from monee import worker
 from monee.almacen import Almacen
-from monee.gmail import Gmail
+from monee.gmail import ErrorGmail, Gmail
 from monee.sincronizar import sincronizar
 
 INICIO = datetime(2026, 12, 1, tzinfo=UTC)
@@ -89,3 +89,25 @@ def test_sin_configuracion_el_worker_avisa_y_termina(monkeypatch, tmp_path):
     monkeypatch.delenv("MONEE_DESDE", raising=False)
     monkeypatch.setenv("MONEE_DATOS", str(tmp_path))
     assert worker.main(["--una-vez"]) == 2
+
+
+@pytest.mark.parametrize(
+    ("cuerpo", "esperado"),
+    [
+        ({"error": {"errors": [{"reason": "accessNotConfigured"}]}}, "activa la API de Gmail"),
+        ({"error": {"errors": [{"reason": "insufficientPermissions"}]}}, "monee.autorizar"),
+        ({"error": {"errors": [{"reason": "otro"}]}}, "código 403, otro"),
+        ({}, "código 403, sin detalle"),
+    ],
+)
+def test_explica_por_que_gmail_rechaza_la_consulta(cuerpo, esperado):
+    respuesta = requests.Response()
+    respuesta.status_code = 403
+    respuesta.json = lambda: cuerpo
+
+    class Sesion:
+        def get(self, *args, **kwargs):
+            return respuesta
+
+    with pytest.raises(ErrorGmail, match=esperado):
+        Gmail(Sesion()).original("a")
