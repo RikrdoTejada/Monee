@@ -110,6 +110,17 @@ python -m monee.api
 Abre <http://127.0.0.1:8000/docs> para ver y ejecutar cada operación. No pide contraseña, así que
 solo escucha en el propio equipo. No abras el puerto 8000 a internet.
 
+## Tarjetas de crédito
+
+Para cada tarjeta indicas la línea, los días de cierre y pago, y la deuda que muestra hoy el
+banco. Desde ahí Monee suma las compras y resta los pagos. Si se desvía, vuelve a guardar la
+tarjeta con la deuda correcta.
+
+- **iO:** los pagos y el estado de cuenta se leen del correo.
+- **BCP:** lo que toca pagar es un estimado y el pago se registra a mano, hasta tener ejemplos
+  de esos correos.
+- Una compra en cuotas ocupa la línea completa y se cobra por partes desde el primer cierre.
+
 ## Dólares
 
 El monto original se conserva y el monto en soles se calcula con el tipo de cambio de venta
@@ -133,6 +144,7 @@ cambio, así que puede haber una pequeña diferencia con tu estado de cuenta.
 | `monee/sincronizar.py` | Procesa los correos nuevos desde la última revisión |
 | `monee/cambio.py` | Consigue el tipo de cambio del dólar |
 | `monee/copias.py` | Guarda la copia diaria de la base |
+| `monee/tarjetas.py` | Calcula línea disponible, cierres y pagos |
 | `monee/consultas.py` | Lista los movimientos de un mes y suma el total |
 | `monee/api.py` | API para la app |
 | `monee/worker.py` | Repite la revisión cada cierto tiempo |

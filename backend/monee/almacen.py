@@ -9,7 +9,7 @@ from pathlib import Path
 from .correo import Correo
 from .duplicados import Parecido, comparar
 from .lectores import leer_correo
-from .modelos import Lectura, Movimiento, Tipo
+from .modelos import EstadoCuenta, Lectura, Movimiento, PagoTarjeta, Tipo
 
 _ESQUEMA = """
 CREATE TABLE IF NOT EXISTS correos (
@@ -44,6 +44,24 @@ CREATE TABLE IF NOT EXISTS avisos (
 CREATE TABLE IF NOT EXISTS ajustes (
     nombre TEXT PRIMARY KEY,
     valor  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pagos_tarjeta (
+    id        INTEGER PRIMARY KEY,
+    emisor    TEXT NOT NULL,
+    centimos  INTEGER NOT NULL,
+    moneda    TEXT NOT NULL,
+    fecha     TEXT NOT NULL,
+    correo_id TEXT REFERENCES correos (id)  -- NULL si se registró a mano
+);
+CREATE TABLE IF NOT EXISTS estados_cuenta (
+    emisor     TEXT NOT NULL,
+    vence      TEXT NOT NULL,
+    total_pen  INTEGER NOT NULL,
+    minimo_pen INTEGER NOT NULL,
+    total_usd  INTEGER NOT NULL,
+    minimo_usd INTEGER NOT NULL,
+    correo_id  TEXT NOT NULL REFERENCES correos (id),
+    PRIMARY KEY (emisor, vence)
 );
 CREATE TABLE IF NOT EXISTS cambios (
     dia           TEXT PRIMARY KEY,
@@ -111,14 +129,18 @@ class Almacen:
             )
             if estado != "leido":
                 return Counter({estado: 1})
-            return Counter(self._registrar(m, id_correo) for m in lectura.movimientos)
+            return self._registrar_lectura(lectura, id_correo)
 
     def releer_pendientes(self) -> Counter:
-        """Vuelve a leer los correos por revisar, por si los lectores ya los entienden."""
+        """Vuelve a leer los correos por revisar, por si los lectores ya los entienden.
+
+        También los de tarjetas que las primeras versiones ignoraban.
+        """
         total = Counter()
         with self._db:
             pendientes = self._db.execute(
-                "SELECT id, original FROM correos WHERE estado = 'revisar'"
+                """SELECT id, original FROM correos WHERE estado = 'revisar'
+                   OR (estado = 'ignorado' AND motivo IN ('pago de tarjeta', 'estado de cuenta'))"""
             ).fetchall()
             for fila in pendientes:
                 lectura = leer_correo(Correo.desde_bytes(fila["original"]))
@@ -128,7 +150,7 @@ class Almacen:
                     (estado, lectura.error or lectura.ignorado, fila["id"]),
                 )
                 if estado == "leido":
-                    total.update(self._registrar(m, fila["id"]) for m in lectura.movimientos)
+                    total.update(self._registrar_lectura(lectura, fila["id"]))
                 else:
                     total[estado] += 1
         return total
@@ -183,6 +205,38 @@ class Almacen:
         """Guarda un gasto escrito a mano. No tiene correo que lo respalde."""
         with self._db:
             return self._insertar(nuevo)
+
+    def agregar_pago(self, pago: PagoTarjeta, id_correo: str | None = None) -> None:
+        with self._db:
+            self._guardar_pago(pago, id_correo)
+
+    def _registrar_lectura(self, lectura: Lectura, id_correo: str) -> Counter:
+        total = Counter(self._registrar(m, id_correo) for m in lectura.movimientos)
+        for aviso in lectura.tarjeta:
+            if isinstance(aviso, PagoTarjeta):
+                self._guardar_pago(aviso, id_correo)
+            else:
+                self._guardar_estado_cuenta(aviso, id_correo)
+            total["tarjeta"] += 1
+        return total
+
+    def _guardar_pago(self, pago: PagoTarjeta, id_correo: str | None) -> None:
+        self._db.execute(
+            """INSERT INTO pagos_tarjeta (emisor, centimos, moneda, fecha, correo_id)
+               VALUES (?, ?, ?, ?, ?)""",
+            (pago.emisor, _centimos(pago.monto), pago.moneda, pago.fecha.isoformat(), id_correo),
+        )
+
+    def _guardar_estado_cuenta(self, estado: EstadoCuenta, id_correo: str) -> None:
+        montos = [
+            _centimos(montos.get(moneda, Decimal(0)))
+            for moneda in ("PEN", "USD")
+            for montos in (estado.total, estado.minimo)
+        ]
+        self._db.execute(
+            "INSERT OR REPLACE INTO estados_cuenta VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (estado.emisor, estado.vence.isoformat(), *montos, id_correo),
+        )
 
     def _registrar(self, nuevo: Movimiento, id_correo: str) -> str:
         dudoso_de = None

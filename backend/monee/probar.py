@@ -26,6 +26,8 @@ def main(rutas: list[str]) -> int:
             print(f"  Ignorado: {lectura.ignorado}")
         for m in lectura.movimientos:
             print(f"  {m.tipo:<10} {m.moneda} {m.monto:>9}  {m.fecha:%d/%m/%Y %H:%M}  {m.contraparte}")
+        for aviso in lectura.tarjeta:
+            print(f"  Tarjeta: {aviso}")
     return 1 if fallas else 0
 
 
