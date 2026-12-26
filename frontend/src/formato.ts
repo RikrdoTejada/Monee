@@ -56,6 +56,10 @@ export function nombreDia(fecha: string, hoy: string): string {
   return `${semana[0]!.toUpperCase()}${semana.slice(1)} ${Number(fecha.slice(8))}`;
 }
 
+/** "5 ene" */
+export const diaCorto = (fecha: string) =>
+  `${Number(fecha.slice(8, 10))} ${mesCorto(fecha.slice(0, 7))}`;
+
 /** "ayer, 19:05" o "24 dic, 10:16". */
 export function cuando(fecha: string, hoy: string): string {
   const dia = fecha.slice(0, 10);
@@ -63,7 +67,7 @@ export function cuando(fecha: string, hoy: string): string {
   const nombre =
     relativo === "Hoy" || relativo === "Ayer"
       ? relativo.toLowerCase()
-      : `${Number(dia.slice(8))} ${mesCorto(dia.slice(0, 7))}`;
+      : diaCorto(dia);
   return `${nombre}, ${fecha.slice(11, 16)}`;
 }
 

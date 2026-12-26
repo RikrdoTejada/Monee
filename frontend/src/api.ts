@@ -43,6 +43,41 @@ export interface Pendiente {
   motivo: "comercio" | "persona" | "duplicado";
 }
 
+export type Emisor = "bcp" | "io";
+
+export interface Cobro {
+  cierre: string;
+  vence: string;
+  centimos_pen: number;
+  centimos_usd: number;
+  estimado: boolean; // false si viene del estado de cuenta
+  pagado: boolean;
+}
+
+export interface Tarjeta {
+  emisor: Emisor;
+  nombre: string;
+  ultimos4: string | null;
+  linea_centimos: number;
+  dia_cierre: number;
+  dia_pago: number;
+  deuda_centimos: number;
+  disponible_centimos: number;
+  ultimo: Cobro;
+  en_curso: Cobro;
+  compras_sin_convertir: number;
+}
+
+export type TarjetaNueva = Pick<
+  Tarjeta, "nombre" | "ultimos4" | "linea_centimos" | "dia_cierre" | "dia_pago" | "deuda_centimos"
+>;
+
+export interface PagoNuevo {
+  monto: string;
+  moneda: "PEN" | "USD";
+  fecha: string; // hora de Lima, sin zona
+}
+
 export interface GastoNuevo {
   monto: string; // decimal con punto, para no perder precisión
   moneda: "PEN" | "USD";
@@ -76,6 +111,11 @@ export const api = {
   agregar: (gasto: GastoNuevo) => pedir<Movimiento>("/movimientos", enviar("POST", gasto)),
   corregir: (id: number, gasto: GastoNuevo) =>
     pedir<Movimiento>(`/movimientos/${id}`, enviar("PUT", gasto)),
+  tarjetas: () => pedir<Tarjeta[]>("/tarjetas"),
+  configurarTarjeta: (emisor: Emisor, tarjeta: TarjetaNueva) =>
+    pedir<void>(`/tarjetas/${emisor}`, enviar("PUT", tarjeta)),
+  pagarTarjeta: (emisor: Emisor, pago: PagoNuevo) =>
+    pedir<void>(`/tarjetas/${emisor}/pagos`, enviar("POST", pago)),
   borrar: (id: number) => pedir<void>(`/movimientos/${id}`, { method: "DELETE" }),
   describir: (id: number, texto: string) =>
     pedir<Movimiento>(`/movimientos/${id}/descripcion`, enviar("PUT", { texto })),

@@ -143,3 +143,17 @@ a.secundario { display: grid; place-items: center; color: var(--texto); text-dec
 .correcciones .secundario { flex: 1; min-height: 44px; font-size: 15px; }
 .peligro { border-color: var(--atencion); color: var(--atencion); }
 .descripcion-nueva { min-height: 44px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); color: var(--texto); font: 400 16px "IBM Plex Sans", sans-serif; }
+
+.tarjeta { margin-bottom: 12px; padding: 6px 16px 8px; border: 1px solid var(--borde); border-radius: 14px; background: var(--elevado); }
+.titulo-tarjeta { display: flex; justify-content: space-between; align-items: center; }
+.titulo-tarjeta h2 { font-size: 17px; }
+.titulo-tarjeta small { font-size: 14px; font-weight: 400; color: var(--apagado); }
+.titulo-tarjeta a { display: grid; place-items: center; min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: none; }
+.disponible { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; font: 600 26px var(--cifras); letter-spacing: -0.8px; }
+.disponible .nota { font: 400 14px "IBM Plex Sans", sans-serif; letter-spacing: 0; }
+.uso { margin: 9px 0 11px; height: 6px; border-radius: 3px; overflow: hidden; background: #2f3d52; }
+.uso div { height: 100%; background: var(--acento); }
+.cobro { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--borde); }
+.nombre.pendiente { color: var(--atencion); }
+.pagar, .configurar { min-height: 44px; margin: 4px 0 8px; font-size: 15px; }
+.en-cuotas { margin-top: 8px; }
