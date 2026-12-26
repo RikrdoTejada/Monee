@@ -98,6 +98,15 @@ CENTIMOS_PEN = f"""
     END
 """
 
+_PRIMER_DIA = "primer_dia"
+
+# Un reporte de Yape puede traer meses anteriores a los que se quieren llevar. Se guardan, por si
+# la fecha cambia, pero no se muestran. Lo escrito a mano siempre se ve.
+EN_PERIODO = f"""
+    (m.fuente = 'manual' OR m.fecha >= COALESCE(
+        (SELECT valor FROM ajustes WHERE nombre = '{_PRIMER_DIA}'), ''))
+"""
+
 
 class Almacen:
     def __init__(self, ruta: str | Path) -> None:
@@ -176,6 +185,10 @@ class Almacen:
     def guardar_ajuste(self, nombre: str, valor: str) -> None:
         with self._db:
             self._db.execute("INSERT OR REPLACE INTO ajustes VALUES (?, ?)", (nombre, valor))
+
+    def empezar_en(self, dia: date) -> None:
+        """Oculta los movimientos anteriores a ese día."""
+        self.guardar_ajuste(_PRIMER_DIA, dia.isoformat())
 
     def movimientos(self) -> list[sqlite3.Row]:
         """Incluye `centimos_pen`, el monto en soles. Es NULL si aún no hay tipo de cambio.

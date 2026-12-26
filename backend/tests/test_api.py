@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -172,3 +172,22 @@ def test_lo_que_aviso_el_banco_no_se_corrige_ni_se_borra(api, almacen):
         ruta = f"/api/movimientos/{id_movimiento}"
         assert api.put(ruta, json=a_mano(api)).status_code == 409
         assert api.delete(ruta).status_code == 409
+
+
+def test_oculta_lo_anterior_al_primer_dia(api, almacen):
+    with almacen.conexion:
+        for dia in (datetime(2026, 11, 30, 23, 59), datetime(2026, 12, 1)):
+            almacen._insertar(Movimiento(
+                Tipo.GASTO, Decimal("8"), "PEN", dia.replace(tzinfo=LIMA), "Ana Eje*", "yape"
+            ))
+    api.post("/api/movimientos", json=a_mano(api, fecha="2026-11-15T10:00"))
+
+    def visibles():
+        noviembre = api.get("/api/movimientos", params={"mes": "2026-11"}).json()
+        return len(api.get("/api/por-revisar").json()), noviembre["total_centimos"]
+
+    assert visibles() == (2, 5050)
+    almacen.empezar_en(date(2026, 12, 1))
+    assert visibles() == (1, 4250)  # en noviembre queda lo escrito a mano
+    almacen.empezar_en(date(2026, 11, 1))
+    assert visibles() == (2, 5050)

@@ -3,7 +3,7 @@
 import sqlite3
 from typing import Any
 
-from .almacen import CENTIMOS_PEN
+from .almacen import CENTIMOS_PEN, EN_PERIODO
 
 _MOVIMIENTOS = f"""
     SELECT m.*, {CENTIMOS_PEN} AS centimos_pen, c.categoria_id,
@@ -45,6 +45,7 @@ def movimientos_del_mes(db: sqlite3.Connection, mes: str) -> list[dict[str, Any]
     filas = db.execute(
         f"""{_MOVIMIENTOS}
             WHERE {_MESES_DESDE_LA_COMPRA} BETWEEN 0 AND COALESCE(q.numero, 1) - 1
+              AND {EN_PERIODO}
             ORDER BY m.fecha DESC, m.id DESC""",
         {"anio": anio, "mes": numero_mes},
     ).fetchall()
