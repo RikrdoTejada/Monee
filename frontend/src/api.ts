@@ -21,6 +21,8 @@ export interface Movimiento {
   categoria_id: number | null;
   posible_duplicado_de: number | null;
   cuotas: number;
+  descripcion: string | null; // la del usuario o, si no hay, el mensaje de Yape
+  editable: boolean; // solo lo escrito a mano y sin aviso del banco
 }
 
 export interface MovimientoDelMes extends Movimiento {
@@ -48,6 +50,7 @@ export interface GastoNuevo {
   contraparte: string;
   medio: string;
   categoria_id: number;
+  descripcion: string;
 }
 
 const enviar = (method: "POST" | "PUT", cuerpo: unknown): RequestInit => ({
@@ -71,6 +74,11 @@ export const api = {
     pedir<Movimiento>(`/movimientos/${id}/categoria`, enviar("PUT", { categoria_id: categoria })),
   movimiento: (id: number) => pedir<Movimiento>(`/movimientos/${id}`),
   agregar: (gasto: GastoNuevo) => pedir<Movimiento>("/movimientos", enviar("POST", gasto)),
+  corregir: (id: number, gasto: GastoNuevo) =>
+    pedir<Movimiento>(`/movimientos/${id}`, enviar("PUT", gasto)),
+  borrar: (id: number) => pedir<void>(`/movimientos/${id}`, { method: "DELETE" }),
+  describir: (id: number, texto: string) =>
+    pedir<Movimiento>(`/movimientos/${id}/descripcion`, enviar("PUT", { texto })),
   fijarCuotas: (id: number, numero: number) =>
     pedir<void>(`/movimientos/${id}/cuotas`, enviar("PUT", { numero })),
 };

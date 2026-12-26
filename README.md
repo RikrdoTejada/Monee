@@ -66,7 +66,8 @@ python -m monee.worker --una-vez
 ```
 
 Monee pide permiso de solo lectura y busca únicamente correos de BCP, iO y Yape. Sin
-`--una-vez`, el worker revisa cada 5 minutos. `credentials.json` y `datos/` no se suben al
+`--una-vez`, el worker revisa cada 5 minutos. Los movimientos anteriores a `MONEE_DESDE` no se
+muestran, aunque vengan en un reporte de Yape. `credentials.json` y `datos/` no se suben al
 repositorio.
 
 ## Instalar en el servidor

@@ -3,7 +3,7 @@
 import sqlite3
 from collections import Counter
 
-from .almacen import Almacen
+from .almacen import EN_PERIODO, Almacen
 from .nombres import clave, es_persona, es_titular, palabras
 
 _ESQUEMA = """
@@ -42,10 +42,10 @@ _INICIALES = {
     "Otros": (),
 }
 
-_PENDIENTES = """
+_PENDIENTES = f"""
     SELECT m.* FROM movimientos AS m
     LEFT JOIN clasificaciones AS c ON c.movimiento_id = m.id
-    WHERE c.movimiento_id IS NULL AND m.tipo <> 'ingreso'
+    WHERE c.movimiento_id IS NULL AND m.tipo <> 'ingreso' AND {EN_PERIODO}
     ORDER BY m.fecha, m.id
 """
 

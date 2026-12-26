@@ -125,7 +125,7 @@ input::placeholder { color: #5c6b80; }
 
 /* Con menos de 16 px, Safari en iPhone acerca la pantalla al escribir. */
 .campo { display: flex; align-items: center; min-height: 53px; border-bottom: 1px solid var(--linea); }
-.campo span { width: 90px; font-size: 15px; color: var(--apagado); }
+.campo span, .campo label { width: 104px; font-size: 15px; color: var(--apagado); }
 .campo input { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: var(--texto); font: 500 16px "IBM Plex Sans", sans-serif; text-align: left; }
 .campo input::-webkit-date-and-time-value { text-align: left; }
 
@@ -136,3 +136,10 @@ input::placeholder { color: #5c6b80; }
 .detalle dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
 .detalle select { min-height: 44px; border: 0; background: var(--fondo); color: var(--acento); font: 500 16px "IBM Plex Sans", sans-serif; text-align: right; }
 .ayuda { margin-top: 12px; }
+.enlace { min-height: 44px; padding: 0 0 0 12px; border: 0; background: none; color: var(--acento); font-size: 15px; font-weight: 600; }
+.nota.descripcion { overflow: hidden; color: var(--texto); text-overflow: ellipsis; white-space: nowrap; }
+.correcciones { margin-top: 14px; }
+a.secundario { display: grid; place-items: center; color: var(--texto); text-decoration: none; }
+.correcciones .secundario { flex: 1; min-height: 44px; font-size: 15px; }
+.peligro { border-color: var(--atencion); color: var(--atencion); }
+.descripcion-nueva { min-height: 44px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); color: var(--texto); font: 400 16px "IBM Plex Sans", sans-serif; }

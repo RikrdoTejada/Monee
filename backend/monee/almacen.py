@@ -72,6 +72,11 @@ CREATE TABLE IF NOT EXISTS cuotas (
     movimiento_id INTEGER PRIMARY KEY REFERENCES movimientos (id),
     numero        INTEGER NOT NULL CHECK (numero BETWEEN 2 AND 36)
 );
+-- Solo lo que escribió el usuario. El mensaje de Yape queda intacto en movimientos.detalle.
+CREATE TABLE IF NOT EXISTS descripciones (
+    movimiento_id INTEGER PRIMARY KEY REFERENCES movimientos (id),
+    texto         TEXT NOT NULL  -- vacío si borró el mensaje de Yape
+);
 """
 
 # Un feriado largo no pasa de unos días. Con un cambio más antiguo es mejor no convertir.
@@ -91,6 +96,15 @@ CENTIMOS_PEN = f"""
         WHEN 'PEN' THEN m.centimos
         WHEN 'USD' THEN (m.centimos * ({_CAMBIO_DEL_DIA}) + 500000) / 1000000
     END
+"""
+
+_PRIMER_DIA = "primer_dia"
+
+# Un reporte de Yape puede traer meses anteriores a los que se quieren llevar. Se guardan, por si
+# la fecha cambia, pero no se muestran. Lo escrito a mano siempre se ve.
+EN_PERIODO = f"""
+    (m.fuente = 'manual' OR m.fecha >= COALESCE(
+        (SELECT valor FROM ajustes WHERE nombre = '{_PRIMER_DIA}'), ''))
 """
 
 
@@ -172,6 +186,10 @@ class Almacen:
         with self._db:
             self._db.execute("INSERT OR REPLACE INTO ajustes VALUES (?, ?)", (nombre, valor))
 
+    def empezar_en(self, dia: date) -> None:
+        """Oculta los movimientos anteriores a ese día."""
+        self.guardar_ajuste(_PRIMER_DIA, dia.isoformat())
+
     def movimientos(self) -> list[sqlite3.Row]:
         """Incluye `centimos_pen`, el monto en soles. Es NULL si aún no hay tipo de cambio.
 
@@ -210,6 +228,33 @@ class Almacen:
         """Guarda un gasto escrito a mano. No tiene correo que lo respalde."""
         with self._db:
             return self._insertar(nuevo)
+
+    def corregir_manual(self, id_movimiento: int, nuevo: Movimiento) -> None:
+        """Reemplaza un gasto escrito a mano. Quien llama comprueba que lo sea."""
+        with self._db:
+            self._db.execute(
+                """UPDATE movimientos SET centimos = ?, moneda = ?, fecha = ?, contraparte = ?,
+                                          detalle = ? WHERE id = ?""",
+                (_centimos(nuevo.monto), nuevo.moneda, nuevo.fecha.isoformat(), nuevo.contraparte,
+                 nuevo.detalle, id_movimiento),
+            )
+
+    def borrar_manual(self, id_movimiento: int) -> None:
+        with self._db:
+            # Lo que se creía un duplicado de este gasto deja de serlo.
+            self._db.execute(
+                "UPDATE movimientos SET posible_duplicado_de = NULL WHERE posible_duplicado_de = ?",
+                (id_movimiento,),
+            )
+            for tabla in ("clasificaciones", "cuotas", "descripciones"):
+                self._db.execute(f"DELETE FROM {tabla} WHERE movimiento_id = ?", (id_movimiento,))
+            self._db.execute("DELETE FROM movimientos WHERE id = ?", (id_movimiento,))
+
+    def describir(self, id_movimiento: int, texto: str) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO descripciones VALUES (?, ?)", (id_movimiento, texto)
+            )
 
     def agregar_pago(self, pago: PagoTarjeta, id_correo: str | None = None) -> None:
         with self._db:

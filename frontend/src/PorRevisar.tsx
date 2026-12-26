@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, type Categoria, type Pendiente } from "./api";
+import { LARGO_DESCRIPCION } from "./Descripcion";
 import { cuando, hoyEnLima, medio, monto, original } from "./formato";
 import { Icono } from "./Icono";
 import { Opciones } from "./Opciones";
@@ -23,9 +24,13 @@ export function PorRevisar({ categorias, pendientes, abierto, alCambiar, navegac
     fila.current?.scrollIntoView({ block: "nearest" });
   }, [abierto]);
 
-  async function responder(categoria: number | null) {
+  async function responder(categoria: number | null, descripcion: string) {
     const i = pendientes.indexOf(actual!);
     const siguiente = pendientes[i + 1] ?? pendientes[i - 1];
+    // Va primero: al clasificarlo, el gasto sale de esta lista.
+    if (descripcion !== (actual!.movimiento.descripcion ?? "")) {
+      await api.describir(actual!.movimiento.id, descripcion);
+    }
     await api.clasificar(actual!.movimiento.id, categoria);
     // La respuesta puede resolver otros gastos del mismo comercio: se vuelve a pedir la lista.
     await alCambiar();
@@ -57,6 +62,9 @@ export function PorRevisar({ categorias, pendientes, abierto, alCambiar, navegac
                   <span className="nota">
                     {medio(p.movimiento)} · {cuando(p.movimiento.fecha, hoy)}
                   </span>
+                  {p.movimiento.descripcion && (
+                    <span className="nota descripcion">{p.movimiento.descripcion}</span>
+                  )}
                 </span>
                 <span className="monto">{montoDe(p)}</span>
               </a>
@@ -87,12 +95,13 @@ const EXPLICACION = {
 interface PropsPanel {
   pendiente: Pendiente;
   categorias: Categoria[];
-  alResponder: (categoria: number | null) => Promise<void>;
+  alResponder: (categoria: number | null, descripcion: string) => Promise<void>;
 }
 
 function Panel({ pendiente, categorias, alResponder }: PropsPanel) {
   const { movimiento, motivo, sugerencia_id } = pendiente;
   const [elegida, setElegida] = useState(sugerencia_id);
+  const [descripcion, setDescripcion] = useState(movimiento.descripcion ?? "");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(false);
 
@@ -100,7 +109,7 @@ function Panel({ pendiente, categorias, alResponder }: PropsPanel) {
     setGuardando(true);
     setError(false);
     try {
-      await alResponder(categoria);
+      await alResponder(categoria, descripcion.trim());
     } catch {
       setError(true);
     }
@@ -123,6 +132,11 @@ function Panel({ pendiente, categorias, alResponder }: PropsPanel) {
         opciones={categorias.map((c) => [c.id, c.nombre])}
         elegida={elegida}
         alElegir={setElegida}
+      />
+      <input
+        className="descripcion-nueva" aria-label="Descripción" placeholder="Descripción (opcional)"
+        maxLength={LARGO_DESCRIPCION} autoComplete="off"
+        value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
       />
       {error && <p role="alert" className="error">No se pudo guardar. Inténtalo otra vez.</p>}
       <div className="acciones">

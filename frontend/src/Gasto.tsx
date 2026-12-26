@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { api, type Categoria, type Movimiento } from "./api";
 import { Aviso } from "./Aviso";
-import { Barra } from "./Barra";
+import { Barra, volver } from "./Barra";
+import { Descripcion } from "./Descripcion";
 import { cuando, hoyEnLima, medio, monto, original } from "./formato";
 import { Opciones } from "./Opciones";
 import { usarDatos } from "./usarDatos";
@@ -19,6 +20,7 @@ export function Gasto({ id, categorias, alCambiar }: Props) {
   const { valor: m, error: sinDatos, recargar } = usarDatos(`gasto ${id}`, () => api.movimiento(id));
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
 
   async function guardar(cambio: () => Promise<unknown>) {
     setGuardando(true);
@@ -31,6 +33,19 @@ export function Gasto({ id, categorias, alCambiar }: Props) {
       setError(true);
     }
     setGuardando(false);
+  }
+
+  async function borrar() {
+    setGuardando(true);
+    setError(false);
+    try {
+      await api.borrar(id);
+      await alCambiar();
+      volver();
+    } catch {
+      setError(true);
+      setGuardando(false);
+    }
   }
 
   if (!m) {
@@ -72,6 +87,23 @@ export function Gasto({ id, categorias, alCambiar }: Props) {
             </div>
           )}
         </dl>
+        <Descripcion
+          texto={m.descripcion ?? ""}
+          guardando={guardando}
+          alGuardar={(texto) => void guardar(() => api.describir(id, texto))}
+        />
+        {m.editable && (
+          <div className="acciones correcciones">
+            <a className="secundario" href={`#editar/${id}`}>Editar datos</a>
+            {confirmando ? (
+              <button className="secundario peligro" disabled={guardando} onClick={() => void borrar()}>
+                Sí, borrar
+              </button>
+            ) : (
+              <button className="secundario" onClick={() => setConfirmando(true)}>Borrar</button>
+            )}
+          </div>
+        )}
         {m.tipo !== "ingreso" && (
           <>
             <h2 className="rotulo">Categoría</h2>
@@ -89,9 +121,9 @@ export function Gasto({ id, categorias, alCambiar }: Props) {
           </>
         )}
       </main>
+      {error && <p role="alert" className="error margen">No se pudo guardar. Inténtalo otra vez.</p>}
       {m.tipo !== "ingreso" && (
         <footer className="pie">
-          {error && <p role="alert" className="error">No se pudo guardar. Inténtalo otra vez.</p>}
           {m.estado === "no_cuenta" ? (
             <p className="nota">No cuenta como gasto. Elige una categoría para que vuelva a sumar.</p>
           ) : (

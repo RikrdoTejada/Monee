@@ -1,19 +1,60 @@
 import { type FormEvent, useState } from "react";
-import { api, type Categoria } from "./api";
-import { Barra } from "./Barra";
+import { api, type Categoria, type GastoNuevo, type Movimiento } from "./api";
+import { Aviso } from "./Aviso";
+import { Barra, volver } from "./Barra";
+import { LARGO_DESCRIPCION } from "./Descripcion";
 import { horaEnLima, hoyEnLima, leerMonto } from "./formato";
 import { Opciones } from "./Opciones";
+import { usarDatos } from "./usarDatos";
 
 const MEDIOS = ["BBVA", "Efectivo", "Otro"];
 
 export function Agregar({ categorias }: { categorias: Categoria[] }) {
-  const [monto, setMonto] = useState("");
-  const [moneda, setMoneda] = useState<"PEN" | "USD">("PEN");
-  const [donde, setDonde] = useState("");
-  const [fecha, setFecha] = useState(() => hoyEnLima());
-  const [hora, setHora] = useState(() => horaEnLima());
-  const [medio, setMedio] = useState(MEDIOS[0]!);
-  const [categoria, setCategoria] = useState<number | null>(null);
+  return (
+    <Formulario
+      titulo="Agregar gasto"
+      categorias={categorias}
+      alGuardar={async (gasto) => {
+        await api.agregar(gasto);
+        location.replace(`#inicio/${gasto.fecha.slice(0, 7)}`);
+      }}
+    />
+  );
+}
+
+/** Corrige un gasto escrito a mano. */
+export function Editar({ id, categorias }: { id: number; categorias: Categoria[] }) {
+  const { valor, error, recargar } = usarDatos(`gasto ${id}`, () => api.movimiento(id));
+  if (!valor) return <Aviso error={error} alReintentar={() => void recargar()} />;
+  return (
+    <Formulario
+      titulo="Editar gasto"
+      inicial={valor}
+      categorias={categorias}
+      alGuardar={async (gasto) => {
+        await api.corregir(id, gasto);
+        volver();
+      }}
+    />
+  );
+}
+
+interface Props {
+  titulo: string;
+  inicial?: Movimiento;
+  categorias: Categoria[];
+  alGuardar: (gasto: GastoNuevo) => Promise<void>;
+}
+
+function Formulario({ titulo, inicial, categorias, alGuardar }: Props) {
+  const [monto, setMonto] = useState(inicial ? (inicial.centimos / 100).toFixed(2) : "");
+  const [moneda, setMoneda] = useState<"PEN" | "USD">(inicial?.moneda === "USD" ? "USD" : "PEN");
+  const [donde, setDonde] = useState(inicial?.contraparte ?? "");
+  const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? "");
+  const [fecha, setFecha] = useState(() => inicial?.fecha.slice(0, 10) ?? hoyEnLima());
+  const [hora, setHora] = useState(() => inicial?.fecha.slice(11, 16) ?? horaEnLima());
+  const [medio, setMedio] = useState(inicial?.detalle ?? MEDIOS[0]!);
+  const [categoria, setCategoria] = useState(inicial?.categoria_id ?? null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(false);
 
@@ -26,11 +67,10 @@ export function Agregar({ categorias }: { categorias: Categoria[] }) {
     setGuardando(true);
     setError(false);
     try {
-      await api.agregar({
+      await alGuardar({
         monto: montoLeido, moneda, fecha: `${fecha}T${hora}`, contraparte: donde.trim(), medio,
-        categoria_id: categoria,
+        categoria_id: categoria, descripcion: descripcion.trim(),
       });
-      location.replace(`#inicio/${fecha.slice(0, 7)}`);
     } catch {
       setError(true);
       setGuardando(false);
@@ -39,13 +79,14 @@ export function Agregar({ categorias }: { categorias: Categoria[] }) {
 
   return (
     <form className="pantalla" onSubmit={(e) => void guardar(e)}>
-      <Barra titulo="Agregar gasto" volver="Cancelar" />
+      <Barra titulo={titulo} volver="Cancelar" />
       <main className="contenido margen">
         <div className="monto-nuevo">
           <label>
             <span>{moneda === "PEN" ? "S/" : "US$"}</span>
             <input
-              aria-label="Monto" inputMode="decimal" autoComplete="off" placeholder="0.00" autoFocus
+              aria-label="Monto" inputMode="decimal" autoComplete="off" placeholder="0.00"
+              autoFocus={!inicial}
               value={monto} onChange={(e) => setMonto(e.target.value)}
             />
           </label>
@@ -60,6 +101,13 @@ export function Agregar({ categorias }: { categorias: Categoria[] }) {
         <label className="campo">
           <span>Dónde</span>
           <input maxLength={100} value={donde} onChange={(e) => setDonde(e.target.value)} />
+        </label>
+        <label className="campo">
+          <span>Descripción</span>
+          <input
+            maxLength={LARGO_DESCRIPCION} placeholder="Opcional"
+            value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
+          />
         </label>
         <label className="campo">
           <span>Fecha</span>
@@ -82,7 +130,7 @@ export function Agregar({ categorias }: { categorias: Categoria[] }) {
       </main>
       <footer className="pie">
         {error && <p role="alert" className="error">No se pudo guardar. Inténtalo otra vez.</p>}
-        <button className="primario" disabled={!completo || guardando}>Guardar gasto</button>
+        <button className="primario" disabled={!completo || guardando}>{inicial ? "Guardar cambios" : "Guardar gasto"}</button>
       </footer>
     </form>
   );

@@ -4,7 +4,7 @@ Uso: python -m monee.worker [--una-vez]
 
 Variables de entorno:
   MONEE_DATOS      carpeta con token.json y monee.db (por defecto, "datos")
-  MONEE_DESDE      fecha AAAA-MM-DD desde la que se leen correos (obligatoria)
+  MONEE_DESDE      fecha AAAA-MM-DD desde la que se leen correos y se cuentan gastos (obligatoria)
   MONEE_INTERVALO  segundos entre revisiones (por defecto, 300)
   MONEE_COPIAS     carpeta para la copia diaria de la base (sin ella no se hacen copias)
   MONEE_TITULAR    tu nombre completo; los pagos a ti mismo no cuentan como gasto
@@ -44,6 +44,7 @@ def main(argumentos: list[str]) -> int:
         return 2
 
     almacen = Almacen(datos / "monee.db")
+    almacen.empezar_en(inicio.date())
     if releidos := almacen.releer_pendientes():  # quizá esta versión entiende más correos
         registro.info("Correos por revisar leídos de nuevo: %s", dict(releidos))
     bcrp = Bcrp()
