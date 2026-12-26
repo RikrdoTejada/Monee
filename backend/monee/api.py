@@ -51,12 +51,18 @@ class MovimientoSalida(BaseModel):
     estado: Literal["por_revisar", "clasificado", "no_cuenta"]
     categoria_id: int | None
     posible_duplicado_de: int | None
+    cuotas: int
+
+
+class MovimientoDelMes(MovimientoSalida):
+    cuota: int = Field(description="Cuál de las cuotas cuenta en el mes pedido")
+    centimos_mes: int | None = Field(description="Lo que cuenta en el mes pedido, en soles")
 
 
 class MesSalida(BaseModel):
     mes: str
     total_centimos: int
-    movimientos: list[MovimientoSalida]
+    movimientos: list[MovimientoDelMes]
 
 
 class PendienteSalida(BaseModel):
@@ -149,7 +155,7 @@ def crear_app(ruta: Path, titular: str = "") -> FastAPI:
         return MesSalida(
             mes=mes,
             total_centimos=consultas.total_gastado(filas),
-            movimientos=[_salida(m) for m in filas],
+            movimientos=[MovimientoDelMes(**m) for m in filas],
         )
 
     @app.get("/api/movimientos/{id_movimiento}")

@@ -67,6 +67,11 @@ CREATE TABLE IF NOT EXISTS cambios (
     dia           TEXT PRIMARY KEY,
     millonesimas  INTEGER NOT NULL  -- soles por dólar, multiplicados por un millón
 );
+-- Solo las compras en más de una cuota.
+CREATE TABLE IF NOT EXISTS cuotas (
+    movimiento_id INTEGER PRIMARY KEY REFERENCES movimientos (id),
+    numero        INTEGER NOT NULL CHECK (numero BETWEEN 2 AND 36)
+);
 """
 
 # Un feriado largo no pasa de unos días. Con un cambio más antiguo es mejor no convertir.

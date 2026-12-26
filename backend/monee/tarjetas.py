@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
 from .almacen import CENTIMOS_PEN, Almacen
+from .consultas import monto_cuota
 
 EMISORES = ("io", "bcp")
 
@@ -23,11 +24,6 @@ CREATE TABLE IF NOT EXISTS tarjetas (
     dia_pago       INTEGER NOT NULL CHECK (dia_pago BETWEEN 1 AND 31),
     deuda_centimos INTEGER NOT NULL,
     deuda_al       TEXT NOT NULL
-);
--- Solo las compras en más de una cuota.
-CREATE TABLE IF NOT EXISTS cuotas (
-    movimiento_id INTEGER PRIMARY KEY REFERENCES movimientos (id),
-    numero        INTEGER NOT NULL CHECK (numero BETWEEN 2 AND 36)
 );
 """
 
@@ -193,8 +189,7 @@ def _parte(compra: sqlite3.Row, dia_cierre: int, cierre: date) -> int:
     n = compra["cuotas"]
     if not 0 <= cuota < n:
         return 0
-    base, resto = divmod(compra["centimos_pen"], n)
-    parte = base + (resto if cuota == 0 else 0)
+    parte = monto_cuota(compra["centimos_pen"], n, cuota + 1)
     return -parte if compra["tipo"] == "devolucion" else parte
 
 

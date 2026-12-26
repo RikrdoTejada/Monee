@@ -166,3 +166,24 @@ def test_api_de_tarjetas(almacen, tmp_path):
     assert api.put(f"/api/movimientos/{compra}/cuotas", json={"numero": 3}).status_code == 204
     assert api.put(f"/api/movimientos/{compra}/cuotas", json={"numero": 0}).status_code == 422
     assert api.put("/api/movimientos/999/cuotas", json={"numero": 3}).status_code == 404
+
+
+def test_cada_cuota_cuenta_en_su_mes(almacen, tmp_path):
+    api = TestClient(crear_app(tmp_path / "monee.db"))
+    compra = comprar(almacen, dia(11, 30, 23), "100.00")
+    comprar(almacen, dia(12, 5), "20.00")
+    assert api.put(f"/api/movimientos/{compra}/cuotas", json={"numero": 3}).status_code == 204
+
+    def mes(texto):
+        return api.get("/api/movimientos", params={"mes": texto}).json()
+
+    totales = [mes(m)["total_centimos"] for m in ("2026-10", "2026-11", "2026-12", "2027-01")]
+    assert totales == [0, 3334, 5333, 3333]
+    assert mes("2027-02")["movimientos"] == []
+    en_diciembre = mes("2026-12")["movimientos"][-1]
+    assert (en_diciembre["id"], en_diciembre["cuota"], en_diciembre["cuotas"]) == (compra, 2, 3)
+    assert (en_diciembre["centimos_pen"], en_diciembre["centimos_mes"]) == (10000, 3333)
+
+    api.put(f"/api/movimientos/{compra}/cuotas", json={"numero": 1})
+    assert mes("2026-11")["total_centimos"] == 10000
+    assert mes("2026-12")["total_centimos"] == 2000

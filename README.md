@@ -120,6 +120,7 @@ tarjeta con la deuda correcta.
 - **BCP:** lo que toca pagar es un estimado y el pago se registra a mano, hasta tener ejemplos
   de esos correos.
 - Una compra en cuotas ocupa la línea completa y se cobra por partes desde el primer cierre.
+  En el presupuesto, cada cuota cuenta en su mes, empezando por el de la compra.
 
 ## Dólares
 
