@@ -1,0 +1,99 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Movimiento, MovimientoDelMes, Pendiente } from "./api";
+import { App } from "./App";
+import { acumulado } from "./GraficoDelMes";
+import { agrupar } from "./Inicio";
+
+const base: Movimiento = {
+  id: 1, tipo: "gasto", centimos: 3850, moneda: "PEN", centimos_pen: 3850,
+  fecha: "2026-12-25T19:05:00-05:00", contraparte: "TIENDA UNO", fuente: "bcp", tarjeta: "1234",
+  detalle: null, estado: "por_revisar", categoria_id: null, posible_duplicado_de: null, cuotas: 1,
+};
+const delMes = (cambios: Partial<MovimientoDelMes>): MovimientoDelMes => ({
+  ...base, cuota: 1, centimos_mes: 3850, suma_centimos: 3850, ...cambios,
+});
+
+let pendientes: Pendiente[];
+let falla: boolean;
+let guardados: [string, unknown][];
+
+beforeEach(() => {
+  falla = false;
+  guardados = [];
+  pendientes = [
+    { movimiento: base, sugerencia_id: null, motivo: "comercio" },
+    {
+      movimiento: { ...base, id: 2, contraparte: "Ana Eje*" }, sugerencia_id: 2, motivo: "persona",
+    },
+  ];
+  vi.stubGlobal("fetch", async (ruta: string, opciones?: RequestInit) => {
+    if (falla) return new Response("", { status: 500 });
+    if (opciones?.method === "PUT") {
+      guardados.push([ruta, JSON.parse(opciones.body as string)]);
+      pendientes = pendientes.filter((p) => !ruta.includes(`/${p.movimiento.id}/`));
+      return Response.json(base);
+    }
+    if (ruta.endsWith("/categorias")) {
+      return Response.json([{ id: 1, nombre: "Compras" }, { id: 2, nombre: "Restaurantes" }]);
+    }
+    if (ruta.endsWith("/por-revisar")) return Response.json(pendientes);
+    const mes = ruta.slice(-7);
+    return Response.json({ mes, total_centimos: 3850, movimientos: [delMes({})] });
+  });
+  location.hash = "";
+  // jsdom no lo incluye. En los navegadores nuevos devuelve una promesa.
+  Element.prototype.scrollIntoView = (async () => {}) as () => void;
+});
+afterEach(cleanup);
+
+test("clasificar un gasto pasa al siguiente, con su sugerencia", async () => {
+  location.hash = "#revisar/1";
+  render(<App />);
+  const guardar = await screen.findByRole("button", { name: "Guardar y seguir" });
+  expect(guardar).toHaveProperty("disabled", true); // falta elegir
+  fireEvent.click(screen.getByRole("button", { name: "Compras" }));
+  fireEvent.click(guardar);
+
+  await screen.findByRole("heading", { name: "Ana Eje*" });
+  expect(guardados).toEqual([["/api/movimientos/1/categoria", { categoria_id: 1 }]]);
+  expect(screen.getByRole("button", { name: "Restaurantes" }).ariaPressed).toBe("true");
+
+  fireEvent.click(screen.getByRole("button", { name: "No cuenta" }));
+  await screen.findByText("Todo está clasificado.");
+  expect(guardados[1]).toEqual(["/api/movimientos/2/categoria", { categoria_id: null }]);
+});
+
+test("si no se pudo guardar, avisa y conserva lo elegido", async () => {
+  location.hash = "#revisar/1";
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Compras" }));
+  falla = true;
+  fireEvent.click(screen.getByRole("button", { name: "Guardar y seguir" }));
+  await screen.findByText("No se pudo guardar. Inténtalo otra vez.");
+  expect(screen.getByRole("button", { name: "Compras" }).ariaPressed).toBe("true");
+});
+
+test("sin conexión se puede reintentar", async () => {
+  falla = true;
+  render(<App />);
+  const reintentar = await screen.findByRole("button", { name: "Reintentar" });
+  falla = false;
+  fireEvent.click(reintentar);
+  await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch("Gastado"));
+});
+
+test("agrupa por día y suma las cuotas anteriores desde el día 1", () => {
+  const movimientos = [
+    delMes({ id: 3, fecha: "2026-12-03T10:00:00-05:00", suma_centimos: 100 }),
+    delMes({ id: 2, fecha: "2026-12-03T09:00:00-05:00", suma_centimos: -30 }),
+    delMes({ id: 1, fecha: "2026-11-20T09:00:00-05:00", suma_centimos: 500 }),
+  ];
+  const grupos = agrupar(movimientos, "2026-12", "2026-12-04");
+  expect(grupos.map(([titulo, g]) => [titulo, g.length])).toEqual([
+    ["Ayer", 2], ["Cuotas de meses anteriores", 1],
+  ]);
+  const mes = { mes: "2026-12", total_centimos: 570, movimientos };
+  expect(acumulado(mes, "2026-12-04")).toEqual([500, 500, 570, 570]);
+  expect(acumulado(mes, "2027-01-02")).toHaveLength(31);
+});

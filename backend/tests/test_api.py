@@ -110,3 +110,11 @@ def test_errores_al_clasificar(api, almacen):
     assert poner(ingreso, 1).status_code == 409
     assert poner(gasto, 999).status_code == 422
     assert api.get("/api/movimientos", params={"mes": "2026-13"}).status_code == 422
+
+
+def test_por_revisar_dice_el_motivo(api, almacen):
+    original = agregar(almacen, "TIENDA NUEVA")
+    agregar(almacen, "Ana Eje*")
+    agregar(almacen, "TIENDA NUEVA", dudoso_de=original)
+    motivos = [p["motivo"] for p in api.get("/api/por-revisar").json()]
+    assert motivos == ["comercio", "persona", "duplicado"]

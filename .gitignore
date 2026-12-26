@@ -15,3 +15,6 @@ client_secret*.json
 token*.json
 *.db
 *.db-*
+
+node_modules/
+dist/
