@@ -74,6 +74,14 @@ class Almacen:
     def cerrar(self) -> None:
         self._db.close()
 
+    def copiar(self, ruta: str | Path) -> None:
+        """Copia la base completa, aunque esté en uso."""
+        destino = sqlite3.connect(ruta)
+        try:
+            self._db.backup(destino)
+        finally:
+            destino.close()
+
     def guardar(self, id_correo: str, original: bytes) -> Counter:
         """Procesa un correo una sola vez y cuenta qué pasó con sus movimientos."""
         with self._db:  # todo el correo se guarda, o nada

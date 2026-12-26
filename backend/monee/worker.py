@@ -6,10 +6,12 @@ Variables de entorno:
   MONEE_DATOS      carpeta con token.json y monee.db (por defecto, "datos")
   MONEE_DESDE      fecha AAAA-MM-DD desde la que se leen correos (obligatoria)
   MONEE_INTERVALO  segundos entre revisiones (por defecto, 300)
+  MONEE_COPIAS     carpeta para la copia diaria de la base (sin ella no se hacen copias)
 """
 
 import logging
 import os
+import sqlite3
 import sys
 import time
 from datetime import datetime
@@ -20,6 +22,7 @@ from requests import RequestException
 
 from .almacen import Almacen
 from .cambio import Bcrp, ErrorCambio, actualizar_cambio
+from .copias import copiar_si_toca
 from .gmail import ErrorGmail, Gmail
 from .lectores.valores import LIMA
 from .sincronizar import sincronizar
@@ -42,11 +45,13 @@ def main(argumentos: list[str]) -> int:
     if releidos := almacen.releer_pendientes():  # quizá esta versión entiende más correos
         registro.info("Correos por revisar leídos de nuevo: %s", dict(releidos))
     bcrp = Bcrp()
+    copias = os.environ.get("MONEE_COPIAS")
     while True:
         gmail_bien = _revisar(gmail, almacen, inicio)
         cambio_bien = _convertir(bcrp, almacen)
+        copia_bien = _copiar(almacen, Path(copias)) if copias else True
         if "--una-vez" in argumentos:
-            return 0 if gmail_bien and cambio_bien else 1
+            return 0 if gmail_bien and cambio_bien and copia_bien else 1
         time.sleep(intervalo)
 
 
@@ -73,6 +78,17 @@ def _convertir(bcrp: Bcrp, almacen: Almacen) -> bool:
     except (ErrorCambio, RequestException) as error:
         registro.warning("No se pudo leer el tipo de cambio (%s); se reintentará", error)
         return False
+    return True
+
+
+def _copiar(almacen: Almacen, carpeta: Path) -> bool:
+    try:
+        copia = copiar_si_toca(almacen, carpeta, datetime.now(LIMA).date())
+    except (OSError, sqlite3.Error) as error:
+        registro.error("No se pudo guardar la copia de seguridad: %s", error)
+        return False
+    if copia:
+        registro.info("Copia de seguridad guardada: %s", copia.name)
     return True
 
 
