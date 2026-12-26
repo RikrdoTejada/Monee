@@ -32,7 +32,7 @@ def movimientos_del_mes(db: sqlite3.Connection, mes: str) -> list[dict[str, Any]
     """Lo que cuenta en `mes` (AAAA-MM), del más reciente al más antiguo.
 
     Una compra en cuotas aparece en cada mes que le toca, desde el de la compra: `cuota` dice
-    cuál es y `centimos_mes`, cuánto cuenta ese mes.
+    cuál es, `centimos_mes` cuánto vale y `suma_centimos` cuánto aporta al total.
     """
     anio, numero_mes = map(int, mes.split("-"))
     filas = db.execute(
@@ -48,7 +48,7 @@ def _en_el_mes(m: dict[str, Any], anio: int, mes: int) -> dict[str, Any]:
     cuota = (anio - int(m["fecha"][:4])) * 12 + mes - int(m["fecha"][5:7]) + 1
     total = m["centimos_pen"]
     centimos = None if total is None else monto_cuota(total, m["cuotas"], cuota)
-    return m | {"cuota": cuota, "centimos_mes": centimos}
+    return m | {"cuota": cuota, "centimos_mes": centimos, "suma_centimos": _suma(m, centimos)}
 
 
 def monto_cuota(total: int, cuotas: int, cuota: int) -> int:
@@ -61,15 +61,12 @@ def movimiento(db: sqlite3.Connection, id_movimiento: int) -> sqlite3.Row | None
     return db.execute(f"{_MOVIMIENTOS} WHERE m.id = ?", (id_movimiento,)).fetchone()
 
 
-def total_gastado(movimientos: list[dict[str, Any]]) -> int:
-    """Suma en céntimos de sol. Las devoluciones restan.
+def _suma(m: dict[str, Any], centimos: int | None) -> int:
+    """Lo que aporta al total del mes. Las devoluciones restan.
 
     Lo que está por revisar ya cuenta, salvo un posible duplicado: sumarlo inflaría el total.
     """
-    return sum(
-        -m["centimos_mes"] if m["tipo"] == "devolucion" else m["centimos_mes"]
-        for m in movimientos
-        if m["estado"] == "clasificado"
-        or (m["estado"] == "por_revisar" and not m["posible_duplicado_de"])
-        if m["centimos_mes"] is not None
-    )
+    dudoso = m["estado"] == "por_revisar" and m["posible_duplicado_de"]
+    if centimos is None or m["estado"] == "no_cuenta" or dudoso:
+        return 0
+    return -centimos if m["tipo"] == "devolucion" else centimos

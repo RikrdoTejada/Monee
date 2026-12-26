@@ -4,7 +4,8 @@ Registro automático de gastos personales a partir de los correos de BCP, iO y Y
 
 ## Estado
 
-Fase 2: lee Gmail, une duplicados, convierte dólares y guarda los gastos en SQLite. Falta la app.
+Fase 2: lee Gmail, une duplicados, convierte dólares y guarda los gastos en SQLite. La app
+ya muestra el mes y permite clasificar.
 
 ## Probar
 
@@ -22,6 +23,27 @@ Para ver qué entiende Monee de un correo real, ábrelo en Gmail, elige
 ```powershell
 python -m monee.probar "C:\ruta\al\correo.eml"
 ```
+
+## Abrir la app en tu PC
+
+Necesitas [Node.js](https://nodejs.org) 22.22 o posterior. En una terminal, la API:
+
+```powershell
+cd backend
+pip install -e ".[dev]"
+$env:MONEE_TITULAR = "Tu nombre completo"
+python -m monee.api
+```
+
+En otra, la app, que se abre en http://localhost:5173:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+`npm test` ejecuta sus pruebas.
 
 ## Conectar Gmail
 

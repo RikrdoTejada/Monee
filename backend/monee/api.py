@@ -25,6 +25,7 @@ from .almacen import Almacen
 from .clasificacion import Clasificador
 from .lectores.valores import LIMA
 from .modelos import Movimiento, PagoTarjeta, Tipo
+from .nombres import es_persona
 from .tarjetas import Configuracion, Resumen, Tarjetas
 
 Mes = Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", examples=["2026-12"])]
@@ -56,7 +57,8 @@ class MovimientoSalida(BaseModel):
 
 class MovimientoDelMes(MovimientoSalida):
     cuota: int = Field(description="Cuál de las cuotas cuenta en el mes pedido")
-    centimos_mes: int | None = Field(description="Lo que cuenta en el mes pedido, en soles")
+    centimos_mes: int | None = Field(description="El valor de esa cuota, en soles")
+    suma_centimos: int = Field(description="Lo que aporta al total; negativo si es devolución")
 
 
 class MesSalida(BaseModel):
@@ -68,6 +70,7 @@ class MesSalida(BaseModel):
 class PendienteSalida(BaseModel):
     movimiento: MovimientoSalida
     sugerencia_id: int | None
+    motivo: Literal["comercio", "persona", "duplicado"]
 
 
 class CategoriaEntrada(BaseModel):
@@ -154,7 +157,7 @@ def crear_app(ruta: Path, titular: str = "") -> FastAPI:
         filas = consultas.movimientos_del_mes(almacen.conexion, mes)
         return MesSalida(
             mes=mes,
-            total_centimos=consultas.total_gastado(filas),
+            total_centimos=sum(m["suma_centimos"] for m in filas),
             movimientos=[MovimientoDelMes(**m) for m in filas],
         )
 
@@ -166,7 +169,11 @@ def crear_app(ruta: Path, titular: str = "") -> FastAPI:
     def por_revisar(datos: Datos) -> list[PendienteSalida]:
         almacen, clasificador = datos
         return [
-            PendienteSalida(movimiento=_buscar(almacen, m["id"]), sugerencia_id=sugerencia)
+            PendienteSalida(
+                movimiento=_buscar(almacen, m["id"]),
+                sugerencia_id=sugerencia,
+                motivo=_motivo(m),
+            )
             for m, sugerencia in clasificador.por_revisar()
         ]
 
@@ -254,6 +261,12 @@ def _buscar(almacen: Almacen, id_movimiento: int) -> MovimientoSalida:
     if fila is None:
         raise HTTPException(404, "Ese movimiento no existe")
     return _salida(fila)
+
+
+def _motivo(m) -> str:
+    if m["posible_duplicado_de"]:
+        return "duplicado"
+    return "persona" if es_persona(m["contraparte"]) else "comercio"
 
 
 def _salida(fila) -> MovimientoSalida:
