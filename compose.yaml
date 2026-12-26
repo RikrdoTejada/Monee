@@ -1,8 +1,19 @@
+x-monee: &monee
+  build: ./backend
+  image: monee
+  init: true  # permite que el contenedor se detenga al instante
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: 5m, max-file: "3"}
+
 services:
   worker:
-    build: ./backend
-    init: true  # permite que el contenedor se detenga al instante
-    restart: unless-stopped
+    <<: *monee
     environment:
       MONEE_DESDE: ${MONEE_DESDE:?Define MONEE_DESDE en el archivo .env}
       MONEE_INTERVALO: ${MONEE_INTERVALO:-300}
@@ -10,10 +21,14 @@ services:
     volumes:
       - ./datos:/datos
       - ${MONEE_CARPETA_COPIAS:-./copias}:/copias
-    read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    logging:
-      driver: json-file
-      options: {max-size: 5m, max-file: "3"}
+
+  api:
+    <<: *monee
+    command: ["python", "-m", "monee.api"]
+    environment:
+      MONEE_HOST: 0.0.0.0
+      MONEE_TITULAR: ${MONEE_TITULAR:-}
+    volumes:
+      - ./datos:/datos
+    ports:
+      - "127.0.0.1:8000:8000"  # solo este servidor: la API no pide contraseña

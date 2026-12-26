@@ -62,10 +62,19 @@ _CAMBIO_DEL_DIA = f"""
     ORDER BY dia DESC LIMIT 1
 """
 
+# Monto en soles de un movimiento `m`. Es NULL si aún no hay tipo de cambio.
+CENTIMOS_PEN = f"""
+    CASE m.moneda
+        WHEN 'PEN' THEN m.centimos
+        WHEN 'USD' THEN (m.centimos * ({_CAMBIO_DEL_DIA}) + 500000) / 1000000
+    END
+"""
+
 
 class Almacen:
     def __init__(self, ruta: str | Path) -> None:
-        self._db = sqlite3.connect(ruta)
+        # La API atiende una petición en varios hilos, pero nunca usa la conexión a la vez.
+        self._db = sqlite3.connect(ruta, check_same_thread=False)
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA foreign_keys = ON")
         self._db.execute("PRAGMA journal_mode = WAL")
@@ -143,11 +152,7 @@ class Almacen:
         más tarde, el valor se corrige solo.
         """
         return self._db.execute(
-            f"""SELECT m.*, CASE moneda
-                    WHEN 'PEN' THEN centimos
-                    WHEN 'USD' THEN (centimos * ({_CAMBIO_DEL_DIA}) + 500000) / 1000000
-                END AS centimos_pen
-                FROM movimientos AS m ORDER BY fecha, id"""
+            f"SELECT m.*, {CENTIMOS_PEN} AS centimos_pen FROM movimientos AS m ORDER BY fecha, id"
         ).fetchall()
 
     def guardar_cambios(self, ventas: dict[date, Decimal]) -> None:
@@ -174,6 +179,11 @@ class Almacen:
         ).fetchone()[0]
         return date.fromisoformat(dia) if dia else None
 
+    def agregar_manual(self, nuevo: Movimiento) -> int:
+        """Guarda un gasto escrito a mano. No tiene correo que lo respalde."""
+        with self._db:
+            return self._insertar(nuevo)
+
     def _registrar(self, nuevo: Movimiento, id_correo: str) -> str:
         dudoso_de = None
         for fila in self._candidatos(nuevo, id_correo):
@@ -185,7 +195,12 @@ class Almacen:
             if parecido is Parecido.DUDOSO:
                 dudoso_de = dudoso_de or fila["id"]
 
-        id_movimiento = self._db.execute(
+        id_movimiento = self._insertar(nuevo, dudoso_de)
+        self._avisar(id_movimiento, id_correo, nuevo)
+        return "dudoso" if dudoso_de else "nuevo"
+
+    def _insertar(self, nuevo: Movimiento, dudoso_de: int | None = None) -> int:
+        return self._db.execute(
             """INSERT INTO movimientos (tipo, centimos, moneda, fecha, contraparte, fuente,
                                         operacion, tarjeta, detalle, posible_duplicado_de)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
@@ -193,8 +208,6 @@ class Almacen:
              nuevo.contraparte, nuevo.fuente, nuevo.operacion, nuevo.tarjeta, nuevo.detalle,
              dudoso_de),
         ).lastrowid
-        self._avisar(id_movimiento, id_correo, nuevo)
-        return "dudoso" if dudoso_de else "nuevo"
 
     def _candidatos(self, nuevo: Movimiento, id_correo: str) -> list[sqlite3.Row]:
         # Se descartan los movimientos que ya aparecieron en este mismo correo (dos filas de un

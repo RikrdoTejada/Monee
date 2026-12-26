@@ -8,15 +8,17 @@ version = "0.1.0"
 description = "Registro automático de gastos personales"
 requires-python = ">=3.11"
 dependencies = [
+    "fastapi>=0.130",
     "google-auth>=2.40",
     "google-auth-oauthlib>=1.2",
     "openpyxl>=3.1",
     "requests>=2.32",
     "tzdata",
+    "uvicorn>=0.40",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["httpx>=0.28", "pytest>=8"]
 
 [tool.setuptools.packages.find]
 include = ["monee*"]
