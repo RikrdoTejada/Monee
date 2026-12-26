@@ -17,3 +17,5 @@ def leer_correo(correo: Correo) -> Lectura:
         return lector(correo)
     except FormatoDesconocido as error:
         return Lectura(error=str(error))
+    except Exception as error:  # un correo raro no debe frenar a los demás
+        return Lectura(error=f"error inesperado: {type(error).__name__}")
