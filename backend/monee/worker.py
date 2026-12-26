@@ -1,0 +1,63 @@
+"""Revisa Gmail cada cierto tiempo.
+
+Uso: python -m monee.worker [--una-vez]
+
+Variables de entorno:
+  MONEE_DATOS      carpeta con token.json y monee.db (por defecto, "datos")
+  MONEE_DESDE      fecha AAAA-MM-DD desde la que se leen correos (obligatoria)
+  MONEE_INTERVALO  segundos entre revisiones (por defecto, 300)
+"""
+
+import logging
+import os
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+from google.auth.exceptions import GoogleAuthError, RefreshError
+from requests import RequestException
+
+from .almacen import Almacen
+from .gmail import Gmail
+from .lectores.valores import LIMA
+from .sincronizar import sincronizar
+
+registro = logging.getLogger("monee")
+
+
+def main(argumentos: list[str]) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    datos = Path(os.environ.get("MONEE_DATOS", "datos"))
+    try:
+        inicio = datetime.strptime(os.environ["MONEE_DESDE"], "%Y-%m-%d").replace(tzinfo=LIMA)
+        intervalo = int(os.environ.get("MONEE_INTERVALO", "300"))
+        gmail = Gmail.desde_token(datos / "token.json")
+    except (KeyError, ValueError, OSError) as error:
+        registro.error("Configuración incompleta: %r", error)
+        return 2
+
+    almacen = Almacen(datos / "monee.db")
+    while True:
+        bien = _revisar(gmail, almacen, inicio)
+        if "--una-vez" in argumentos:
+            return 0 if bien else 1
+        time.sleep(intervalo)
+
+
+def _revisar(gmail: Gmail, almacen: Almacen, inicio: datetime) -> bool:
+    # Se registran cantidades, nunca montos ni nombres.
+    try:
+        total = sincronizar(gmail, almacen, inicio)
+    except RefreshError:
+        registro.error("Gmail rechazó el token. Ejecuta de nuevo: python -m monee.autorizar")
+        return False
+    except (GoogleAuthError, RequestException) as error:
+        registro.warning("No se pudo leer Gmail (%s); se reintentará", type(error).__name__)
+        return False
+    registro.info("Revisión terminada: %s", dict(total) or "sin novedades")
+    return True
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

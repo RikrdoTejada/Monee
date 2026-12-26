@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS avisos (
     operacion     TEXT,
     PRIMARY KEY (movimiento_id, correo_id)
 );
+CREATE TABLE IF NOT EXISTS ajustes (
+    nombre TEXT PRIMARY KEY,
+    valor  TEXT NOT NULL
+);
 """
 
 
@@ -58,7 +62,7 @@ class Almacen:
     def guardar(self, id_correo: str, original: bytes) -> Counter:
         """Procesa un correo una sola vez y cuenta qué pasó con sus movimientos."""
         with self._db:  # todo el correo se guarda, o nada
-            if self._db.execute("SELECT 1 FROM correos WHERE id = ?", (id_correo,)).fetchone():
+            if self.conoce(id_correo):
                 return Counter(repetido=1)
 
             correo = Correo.desde_bytes(original)
@@ -72,6 +76,18 @@ class Almacen:
             if estado != "leido":
                 return Counter({estado: 1})
             return Counter(self._registrar(m, id_correo) for m in lectura.movimientos)
+
+    def conoce(self, id_correo: str) -> bool:
+        fila = self._db.execute("SELECT 1 FROM correos WHERE id = ?", (id_correo,)).fetchone()
+        return fila is not None
+
+    def leer_ajuste(self, nombre: str) -> str | None:
+        fila = self._db.execute("SELECT valor FROM ajustes WHERE nombre = ?", (nombre,)).fetchone()
+        return fila["valor"] if fila else None
+
+    def guardar_ajuste(self, nombre: str, valor: str) -> None:
+        with self._db:
+            self._db.execute("INSERT OR REPLACE INTO ajustes VALUES (?, ?)", (nombre, valor))
 
     def movimientos(self) -> list[sqlite3.Row]:
         return self._db.execute("SELECT * FROM movimientos ORDER BY fecha, id").fetchall()

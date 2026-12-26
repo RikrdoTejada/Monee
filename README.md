@@ -4,7 +4,7 @@ Registro automático de gastos personales a partir de los correos de BCP, iO y Y
 
 ## Estado
 
-Fase 2: lee correos, une duplicados y guarda en SQLite. Todavía no se conecta a Gmail.
+Fase 2: lee Gmail, une duplicados y guarda los gastos en SQLite. Falta la app.
 
 ## Probar
 
@@ -23,6 +23,30 @@ Para ver qué entiende Monee de un correo real, ábrelo en Gmail, elige
 python -m monee.probar "C:\ruta\al\correo.eml"
 ```
 
+## Conectar Gmail
+
+Se hace una vez, en tu PC y con la misma cuenta que recibe los avisos.
+
+1. Crea un proyecto en [Google Cloud](https://console.cloud.google.com/projectcreate).
+2. Activa la [API de Gmail](https://console.cloud.google.com/apis/library/gmail.googleapis.com).
+3. Abre la [configuración en modo Personal](https://console.cloud.google.com/auth/overview/personal)
+   y crea un cliente de tipo "Desktop app". Este modo solo autoriza a tu cuenta y evita que el
+   permiso caduque a los 7 días. Se elige al configurar la app y no se puede cambiar después.
+4. Descarga el JSON del cliente como `backend/credentials.json`.
+5. Autoriza y haz una primera lectura:
+
+```powershell
+cd backend
+pip install -e ".[dev]"
+python -m monee.autorizar credentials.json datos/token.json
+$env:MONEE_DESDE = "2026-12-01"
+python -m monee.worker --una-vez
+```
+
+Monee pide permiso de solo lectura y busca únicamente correos de BCP, iO y Yape. Sin
+`--una-vez`, el worker revisa cada 5 minutos. `credentials.json` y `datos/` no se suben al
+repositorio.
+
 ## Estructura
 
 | Archivo | Qué hace |
@@ -32,6 +56,10 @@ python -m monee.probar "C:\ruta\al\correo.eml"
 | `monee/lectores/` | Un lector por fuente: `bcp`, `tarjeta_io` y `yape` |
 | `monee/duplicados.py` | Decide si dos avisos son el mismo movimiento |
 | `monee/almacen.py` | Guarda correos y movimientos en SQLite |
+| `monee/gmail.py` | Busca y descarga correos con permiso de solo lectura |
+| `monee/sincronizar.py` | Procesa los correos nuevos desde la última revisión |
+| `monee/worker.py` | Repite la revisión cada cierto tiempo |
+| `monee/autorizar.py` | Obtiene el permiso de Gmail |
 | `monee/probar.py` | Muestra el resultado de leer un `.eml` |
 
 Un correo termina en uno de tres resultados: movimientos, ignorado o error. Los
