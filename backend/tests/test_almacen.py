@@ -23,7 +23,7 @@ def yapeo(nombre="Persona Ej*", operacion="111", monto="11.00"):
 def consumo(empresa, monto="S/ 11.00"):
     return crudo(BCP, "Realizaste un consumo con tu Tarjeta de Débito BCP", [
         ("Total del consumo", monto),
-        ("Fecha y hora", "25 de diciembre de 2026 - 04:41 PM"),
+        ("Fecha y hora", "16 de diciembre de 2026 - 04:41 PM"),
         ("Número de Tarjeta de Débito", "****1234"),
         ("Empresa", empresa),
         ("Número de operación", "999"),
@@ -31,7 +31,7 @@ def consumo(empresa, monto="S/ 11.00"):
 
 
 def historial(*pagos):
-    filas = [["PAGASTE", "Yo", nombre, monto, None, f"25/12/2026 {hora}"] for nombre, monto, hora in pagos]
+    filas = [["PAGASTE", "Yo", nombre, monto, None, f"16/12/2026 {hora}"] for nombre, monto, hora in pagos]
     return crudo(YAPE, "Historial de Movimientos", excel=reporte(*filas))
 
 
