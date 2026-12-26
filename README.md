@@ -5,7 +5,7 @@ Registro automático de gastos personales a partir de los correos de BCP, iO y Y
 ## Estado
 
 Fase 2: lee Gmail, une duplicados, convierte dólares y guarda los gastos en SQLite. La app
-ya muestra el mes y permite clasificar.
+ya muestra el mes y permite clasificar y agregar gastos.
 
 ## Probar
 

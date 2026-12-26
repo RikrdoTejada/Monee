@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, type Categoria, type Pendiente } from "./api";
 import { cuando, hoyEnLima, medio, monto, original } from "./formato";
 import { Icono } from "./Icono";
+import { Opciones } from "./Opciones";
 
 interface Props {
   categorias: Categoria[];
@@ -117,18 +118,12 @@ function Panel({ pendiente, categorias, alResponder }: PropsPanel) {
         {movimiento.tipo === "devolucion" && "Es una devolución: restará de la categoría. "}
         {EXPLICACION[motivo]}
       </p>
-      <div className="opciones" role="group" aria-label="Categoría">
-        {categorias.map((c) => (
-          <button
-            key={c.id}
-            className="opcion"
-            aria-pressed={c.id === elegida}
-            onClick={() => setElegida(c.id)}
-          >
-            {c.nombre}
-          </button>
-        ))}
-      </div>
+      <Opciones
+        nombre="Categoría"
+        opciones={categorias.map((c) => [c.id, c.nombre])}
+        elegida={elegida}
+        alElegir={setElegida}
+      />
       {error && <p role="alert" className="error">No se pudo guardar. Inténtalo otra vez.</p>}
       <div className="acciones">
         <button className="secundario" disabled={guardando} onClick={() => void guardar(null)}>

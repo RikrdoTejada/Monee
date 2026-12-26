@@ -13,6 +13,16 @@ export const monto = (centimos: number) => numero.format(centimos / 100).replace
 
 export const hoyEnLima = (ahora = new Date()) => fechaLima.format(ahora);
 
+/** "13:05" */
+export const horaEnLima = (ahora = new Date()) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Lima", timeStyle: "short" }).format(ahora);
+
+/** Lo que escribió el usuario, con coma o punto, como "42.5". Null si no es un monto válido. */
+export function leerMonto(escrito: string): string | null {
+  const texto = escrito.trim().replace(",", ".");
+  return /^\d{1,7}(\.\d{1,2})?$/.test(texto) && Number(texto) > 0 ? texto : null;
+}
+
 export function sumarMeses(mes: string, cuantos: number): string {
   const [a, m] = mes.split("-").map(Number) as [number, number];
   return new Date(Date.UTC(a, m - 1 + cuantos, 1)).toISOString().slice(0, 7);

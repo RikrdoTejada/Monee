@@ -14,6 +14,7 @@ export interface Movimiento {
   fecha: string; // siempre en hora de Lima
   contraparte: string;
   fuente: string;
+  operacion: string | null;
   tarjeta: string | null;
   detalle: string | null;
   estado: "por_revisar" | "clasificado" | "no_cuenta";
@@ -40,10 +41,25 @@ export interface Pendiente {
   motivo: "comercio" | "persona" | "duplicado";
 }
 
+export interface GastoNuevo {
+  monto: string; // decimal con punto, para no perder precisión
+  moneda: "PEN" | "USD";
+  fecha: string; // hora de Lima, sin zona
+  contraparte: string;
+  medio: string;
+  categoria_id: number;
+}
+
+const enviar = (method: "POST" | "PUT", cuerpo: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(cuerpo),
+});
+
 async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
   const respuesta = await fetch(`/api${ruta}`, opciones);
   if (!respuesta.ok) throw new Error(`La API respondió ${respuesta.status}`);
-  return respuesta.json();
+  return respuesta.status === 204 ? (undefined as T) : respuesta.json();
 }
 
 export const api = {
@@ -52,9 +68,9 @@ export const api = {
   porRevisar: () => pedir<Pendiente[]>("/por-revisar"),
   /** `categoria` es null cuando el movimiento no cuenta como gasto. */
   clasificar: (id: number, categoria: number | null) =>
-    pedir<Movimiento>(`/movimientos/${id}/categoria`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ categoria_id: categoria }),
-    }),
+    pedir<Movimiento>(`/movimientos/${id}/categoria`, enviar("PUT", { categoria_id: categoria })),
+  movimiento: (id: number) => pedir<Movimiento>(`/movimientos/${id}`),
+  agregar: (gasto: GastoNuevo) => pedir<Movimiento>("/movimientos", enviar("POST", gasto)),
+  fijarCuotas: (id: number, numero: number) =>
+    pedir<void>(`/movimientos/${id}/cuotas`, enviar("PUT", { numero })),
 };

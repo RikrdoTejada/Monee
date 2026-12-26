@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
-import { cuando, diasDelMes, hoyEnLima, monto, nombreDia, nombreMes, sumarMeses } from "./formato";
+import {
+  cuando, diasDelMes, horaEnLima, hoyEnLima, leerMonto, monto, nombreDia, nombreMes, sumarMeses,
+} from "./formato";
 
 const HOY = "2026-12-26";
 
@@ -8,9 +10,15 @@ test("montos en céntimos", () => {
   expect(monto(-5)).toBe("−0.05");
 });
 
+test("lee el monto escrito con punto o coma", () => {
+  expect(["42", "42,5", " 1498.00 "].map(leerMonto)).toEqual(["42", "42.5", "1498.00"]);
+  expect(["", "0", "-5", "1.234", "1,498.00", "abc"].map(leerMonto)).toEqual(Array(6).fill(null));
+});
+
 test("el día es el de Lima, no el del teléfono", () => {
   expect(hoyEnLima(new Date("2026-12-27T04:59:00Z"))).toBe("2026-12-26");
   expect(hoyEnLima(new Date("2026-12-27T05:00:00Z"))).toBe("2026-12-27");
+  expect(horaEnLima(new Date("2026-12-27T18:05:00Z"))).toBe("13:05");
 });
 
 test("meses", () => {

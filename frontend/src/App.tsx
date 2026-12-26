@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
+import { Agregar } from "./Agregar";
 import { api } from "./api";
 import { Aviso } from "./Aviso";
+import { hoyEnLima } from "./formato";
+import { Gasto } from "./Gasto";
 import { Inicio } from "./Inicio";
 import { Navegacion } from "./Navegacion";
 import { PorRevisar } from "./PorRevisar";
 import { usarDatos } from "./usarDatos";
 
-/** La pantalla vive en la dirección (#inicio, #revisar, #revisar/12) para que "atrás" funcione. */
+/** La pantalla vive en la dirección (#inicio/2026-12, #revisar/12) para que "atrás" funcione. */
 function usarRuta(): string[] {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
@@ -18,7 +21,7 @@ function usarRuta(): string[] {
 }
 
 export function App() {
-  const [pantalla, id] = usarRuta();
+  const [pantalla, parte] = usarRuta();
   const categorias = usarDatos("categorias", api.categorias);
   const pendientes = usarDatos("pendientes", api.porRevisar);
   const cantidad = pendientes.valor?.length ?? 0;
@@ -33,14 +36,26 @@ export function App() {
       <PorRevisar
         categorias={categorias.valor}
         pendientes={pendientes.valor}
-        abierto={id ? Number(id) : null}
+        abierto={parte ? Number(parte) : null}
         alCambiar={pendientes.recargar}
         navegacion={<Navegacion actual="revisar" pendientes={cantidad} />}
       />
     );
   }
+  if (pantalla === "agregar") return <Agregar categorias={categorias.valor} />;
+  if (pantalla === "gasto" && parte) {
+    return (
+      <Gasto
+        key={parte}
+        id={Number(parte)}
+        categorias={categorias.valor}
+        alCambiar={pendientes.recargar}
+      />
+    );
+  }
   return (
     <Inicio
+      mes={pantalla === "inicio" && parte ? parte : hoyEnLima().slice(0, 7)}
       categorias={categorias.valor}
       navegacion={<Navegacion actual="inicio" pendientes={cantidad} />}
     />
