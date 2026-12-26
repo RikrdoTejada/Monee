@@ -118,3 +118,57 @@ def test_por_revisar_dice_el_motivo(api, almacen):
     agregar(almacen, "TIENDA NUEVA", dudoso_de=original)
     motivos = [p["motivo"] for p in api.get("/api/por-revisar").json()]
     assert motivos == ["comercio", "persona", "duplicado"]
+
+
+def a_mano(api, **cambios):
+    return {
+        "monto": "42.50", "fecha": "2026-12-26T11:40", "contraparte": "FARMACIA", "medio": "BBVA",
+        "categoria_id": categoria(api, "Salud"),
+    } | cambios
+
+
+def test_la_descripcion_empieza_con_el_mensaje_de_yape(api, almacen):
+    with almacen.conexion:
+        yapeo = almacen._insertar(Movimiento(
+            Tipo.GASTO, Decimal("8"), "PEN", datetime(2026, 12, 1, tzinfo=LIMA), "Ana Eje*", "yape",
+            detalle="menú",
+        ))
+    ruta = f"/api/movimientos/{yapeo}"
+    assert api.get(ruta).json()["descripcion"] == "menú"
+    cambiada = api.put(f"{ruta}/descripcion", json={"texto": " almuerzo "}).json()
+    assert (cambiada["descripcion"], cambiada["detalle"]) == ("almuerzo", "menú")
+    assert api.put(f"{ruta}/descripcion", json={"texto": ""}).json()["descripcion"] is None
+    assert api.put(f"{ruta}/descripcion", json={"texto": "a" * 201}).status_code == 422
+    assert api.put("/api/movimientos/999/descripcion", json={"texto": "x"}).status_code == 404
+
+
+def test_corregir_y_borrar_un_gasto_manual(api, almacen):
+    gasto = api.post("/api/movimientos", json=a_mano(api, descripcion="vitaminas")).json()
+    assert (gasto["descripcion"], gasto["editable"]) == ("vitaminas", True)
+    ruta = f"/api/movimientos/{gasto['id']}"
+
+    nuevo = a_mano(api, monto="24.50", contraparte="BOTICA", medio="Efectivo", descripcion="")
+    corregido = api.put(ruta, json=nuevo).json()
+    assert (corregido["centimos"], corregido["contraparte"], corregido["detalle"]) == (
+        2450, "BOTICA", "Efectivo"
+    )
+    assert corregido["descripcion"] is None
+
+    dudoso = agregar(almacen, "BOTICA X", dudoso_de=gasto["id"])
+    api.put(f"{ruta}/cuotas", json={"numero": 3})
+    assert api.delete(ruta).status_code == 204
+    assert api.get(ruta).status_code == 404
+    assert api.get(f"/api/movimientos/{dudoso}").json()["posible_duplicado_de"] is None
+
+
+def test_lo_que_aviso_el_banco_no_se_corrige_ni_se_borra(api, almacen):
+    del_banco = agregar(almacen, "TIENDA")
+    # Un gasto manual que después avisó el banco tampoco: borrarlo perdería el aviso.
+    avisado = api.post("/api/movimientos", json=a_mano(api)).json()["id"]
+    with almacen.conexion as db:
+        db.execute("INSERT INTO correos VALUES ('c', 'r', 'a', x'', 'leido', NULL)")
+        db.execute("INSERT INTO avisos VALUES (?, 'c', 'bcp', '1')", (avisado,))
+    for id_movimiento in (del_banco, avisado):
+        ruta = f"/api/movimientos/{id_movimiento}"
+        assert api.put(ruta, json=a_mano(api)).status_code == 409
+        assert api.delete(ruta).status_code == 409

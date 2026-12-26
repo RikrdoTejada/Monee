@@ -87,6 +87,7 @@ function Fila({ m, categoria }: { m: MovimientoDelMes; categoria: string | undef
         <span className={m.estado === "por_revisar" ? "nota pendiente" : "nota"}>
           {notas(m, categoria).join(" · ")}
         </span>
+        {m.descripcion && <span className="nota descripcion">{m.descripcion}</span>}
       </span>
       <span className={m.estado === "no_cuenta" ? "monto apagado" : "monto"}>{montoDe(m)}</span>
     </>

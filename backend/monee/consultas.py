@@ -8,6 +8,12 @@ from .almacen import CENTIMOS_PEN
 _MOVIMIENTOS = f"""
     SELECT m.*, {CENTIMOS_PEN} AS centimos_pen, c.categoria_id,
            COALESCE(q.numero, 1) AS cuotas,
+           -- En un gasto manual, `detalle` es el medio de pago; en Yape, el mensaje.
+           NULLIF(COALESCE(d.texto, CASE WHEN m.fuente <> 'manual' THEN m.detalle END), '')
+               AS descripcion,
+           m.fuente = 'manual'
+               AND NOT EXISTS (SELECT 1 FROM avisos AS a WHERE a.movimiento_id = m.id)
+               AS editable,
            CASE
                WHEN m.tipo = 'ingreso' THEN 'no_cuenta'
                WHEN c.movimiento_id IS NULL THEN 'por_revisar'
@@ -17,6 +23,7 @@ _MOVIMIENTOS = f"""
     FROM movimientos AS m
     LEFT JOIN clasificaciones AS c ON c.movimiento_id = m.id
     LEFT JOIN cuotas AS q ON q.movimiento_id = m.id
+    LEFT JOIN descripciones AS d ON d.movimiento_id = m.id
 """
 
 

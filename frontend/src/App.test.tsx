@@ -9,6 +9,7 @@ const base: Movimiento = {
   id: 1, tipo: "gasto", centimos: 3850, moneda: "PEN", centimos_pen: 3850,
   fecha: "2026-12-25T19:05:00-05:00", contraparte: "TIENDA UNO", fuente: "bcp", operacion: "555001", tarjeta: "1234",
   detalle: null, estado: "por_revisar", categoria_id: null, posible_duplicado_de: null, cuotas: 1,
+  descripcion: null, editable: false,
 };
 const delMes = (cambios: Partial<MovimientoDelMes>): MovimientoDelMes => ({
   ...base, cuota: 1, centimos_mes: 3850, suma_centimos: 3850, ...cambios,
@@ -16,10 +17,12 @@ const delMes = (cambios: Partial<MovimientoDelMes>): MovimientoDelMes => ({
 
 let pendientes: Pendiente[];
 let falla: boolean;
+let detalle: Movimiento;
 let guardados: [string, unknown][];
 
 beforeEach(() => {
   falla = false;
+  detalle = base;
   guardados = [];
   pendientes = [
     { movimiento: base, sugerencia_id: null, motivo: "comercio" },
@@ -33,9 +36,13 @@ beforeEach(() => {
       guardados.push([ruta, JSON.parse(opciones.body as string)]);
       return Response.json(base, { status: 201 });
     }
-    if (ruta.endsWith("/cuotas")) {
-      guardados.push([ruta, JSON.parse(opciones!.body as string)]);
+    if (ruta.endsWith("/cuotas") || opciones?.method === "DELETE") {
+      guardados.push([ruta, JSON.parse((opciones!.body as string) ?? null)]);
       return new Response(null, { status: 204 });
+    }
+    if (ruta.endsWith("/descripcion")) {
+      guardados.push([ruta, JSON.parse(opciones!.body as string)]);
+      return Response.json(base);
     }
     if (opciones?.method === "PUT") {
       guardados.push([ruta, JSON.parse(opciones.body as string)]);
@@ -46,7 +53,7 @@ beforeEach(() => {
       return Response.json([{ id: 1, nombre: "Compras" }, { id: 2, nombre: "Restaurantes" }]);
     }
     if (ruta.endsWith("/por-revisar")) return Response.json(pendientes);
-    if (ruta.endsWith("/movimientos/1")) return Response.json(base);
+    if (ruta.endsWith("/movimientos/1")) return Response.json(detalle);
     const mes = ruta.slice(-7);
     return Response.json({ mes, total_centimos: 3850, movimientos: [delMes({})] });
   });
@@ -123,7 +130,7 @@ test("agrega un gasto a mano y vuelve a su mes", async () => {
   await waitFor(() => expect(location.hash).toBe("#inicio/2026-11"));
   expect(guardados).toEqual([["/api/movimientos", {
     monto: "42.5", moneda: "PEN", fecha: "2026-11-30T11:40", contraparte: "FARMACIA",
-    medio: "BBVA", categoria_id: 1,
+    medio: "BBVA", categoria_id: 1, descripcion: "",
   }]]);
 });
 
@@ -138,4 +145,47 @@ test("en el detalle se cambian las cuotas y la categoría", async () => {
     ["/api/movimientos/1/cuotas", { numero: 4 }],
     ["/api/movimientos/1/categoria", { categoria_id: 2 }],
   ]));
+});
+
+test("la descripción se guarda antes de clasificar", async () => {
+  location.hash = "#revisar/1";
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Compras" }));
+  fireEvent.change(screen.getByLabelText("Descripción"), { target: { value: "regalo " } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar y seguir" }));
+  await screen.findByRole("heading", { name: "Ana Eje*" });
+  expect(guardados).toEqual([
+    ["/api/movimientos/1/descripcion", { texto: "regalo" }],
+    ["/api/movimientos/1/categoria", { categoria_id: 1 }],
+  ]);
+});
+
+test("solo lo escrito a mano se puede editar", async () => {
+  location.hash = "#gasto/1";
+  render(<App />);
+  await screen.findByLabelText("Descripción");
+  expect(screen.queryByText("Editar datos")).toBeNull();
+  cleanup();
+
+  detalle = { ...base, fuente: "manual", detalle: "Efectivo", categoria_id: 2, editable: true };
+  location.hash = "#editar/1";
+  render(<App />);
+  const monto = await screen.findByLabelText<HTMLInputElement>("Monto");
+  expect(monto.value).toBe("38.50");
+  fireEvent.change(monto, { target: { value: "35.80" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+  await waitFor(() => expect(guardados).toEqual([["/api/movimientos/1", {
+    monto: "35.80", moneda: "PEN", fecha: "2026-12-25T19:05", contraparte: "TIENDA UNO",
+    medio: "Efectivo", categoria_id: 2, descripcion: "",
+  }]]));
+});
+
+test("borrar pide confirmación", async () => {
+  detalle = { ...base, fuente: "manual", editable: true };
+  location.hash = "#gasto/1";
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Borrar" }));
+  expect(guardados).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "Sí, borrar" }));
+  await waitFor(() => expect(guardados).toEqual([["/api/movimientos/1", null]]));
 });

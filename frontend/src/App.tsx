@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Agregar } from "./Agregar";
+import { Agregar, Editar } from "./Agregar";
 import { api } from "./api";
 import { Aviso } from "./Aviso";
 import { hoyEnLima } from "./formato";
@@ -43,6 +43,9 @@ export function App() {
     );
   }
   if (pantalla === "agregar") return <Agregar categorias={categorias.valor} />;
+  if (pantalla === "editar" && parte) {
+    return <Editar key={parte} id={Number(parte)} categorias={categorias.valor} />;
+  }
   if (pantalla === "gasto" && parte) {
     return (
       <Gasto

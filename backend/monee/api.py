@@ -29,6 +29,7 @@ from .nombres import es_persona
 from .tarjetas import Configuracion, Resumen, Tarjetas
 
 Mes = Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", examples=["2026-12"])]
+Descripcion = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
@@ -53,6 +54,8 @@ class MovimientoSalida(BaseModel):
     categoria_id: int | None
     posible_duplicado_de: int | None
     cuotas: int
+    descripcion: str | None = Field(description="La del usuario o, si no hay, el mensaje de Yape")
+    editable: bool = Field(description="Solo lo escrito a mano y sin aviso del banco")
 
 
 class MovimientoDelMes(MovimientoSalida):
@@ -84,6 +87,11 @@ class GastoEntrada(BaseModel):
     contraparte: Texto
     medio: Texto = Field(examples=["BBVA", "Efectivo"])
     categoria_id: int
+    descripcion: Descripcion = ""
+
+
+class DescripcionEntrada(BaseModel):
+    texto: Descripcion
 
 
 Emisor = Literal["io", "bcp"]
@@ -196,16 +204,34 @@ def crear_app(ruta: Path, titular: str = "") -> FastAPI:
     def agregar(datos: Datos, entrada: GastoEntrada) -> MovimientoSalida:
         almacen, clasificador = datos
         _exigir_categoria(clasificador, entrada.categoria_id)
-        id_movimiento = almacen.agregar_manual(Movimiento(
-            tipo=Tipo.GASTO,
-            monto=entrada.monto,
-            moneda=entrada.moneda,
-            fecha=_en_lima(entrada.fecha),
-            contraparte=entrada.contraparte,
-            fuente="manual",
-            detalle=entrada.medio,
-        ))
+        id_movimiento = almacen.agregar_manual(_a_mano(entrada))
+        almacen.describir(id_movimiento, entrada.descripcion)
         clasificador.clasificar(id_movimiento, entrada.categoria_id)
+        return _buscar(almacen, id_movimiento)
+
+    @app.put("/api/movimientos/{id_movimiento}")
+    def corregir(datos: Datos, id_movimiento: int, entrada: GastoEntrada) -> MovimientoSalida:
+        almacen, clasificador = datos
+        _exigir_editable(almacen, id_movimiento)
+        _exigir_categoria(clasificador, entrada.categoria_id)
+        almacen.corregir_manual(id_movimiento, _a_mano(entrada))
+        almacen.describir(id_movimiento, entrada.descripcion)
+        clasificador.clasificar(id_movimiento, entrada.categoria_id)
+        return _buscar(almacen, id_movimiento)
+
+    @app.delete("/api/movimientos/{id_movimiento}", status_code=204)
+    def borrar(datos: Datos, id_movimiento: int) -> None:
+        almacen, _ = datos
+        _exigir_editable(almacen, id_movimiento)
+        almacen.borrar_manual(id_movimiento)
+
+    @app.put("/api/movimientos/{id_movimiento}/descripcion")
+    def describir(
+        datos: Datos, id_movimiento: int, entrada: DescripcionEntrada
+    ) -> MovimientoSalida:
+        almacen, _ = datos
+        _buscar(almacen, id_movimiento)
+        almacen.describir(id_movimiento, entrada.texto)
         return _buscar(almacen, id_movimiento)
 
     @app.put("/api/movimientos/{id_movimiento}/cuotas", status_code=204)
@@ -238,6 +264,23 @@ def crear_app(ruta: Path, titular: str = "") -> FastAPI:
         )
 
     return app
+
+
+def _a_mano(entrada: GastoEntrada) -> Movimiento:
+    return Movimiento(
+        tipo=Tipo.GASTO,
+        monto=entrada.monto,
+        moneda=entrada.moneda,
+        fecha=_en_lima(entrada.fecha),
+        contraparte=entrada.contraparte,
+        fuente="manual",
+        detalle=entrada.medio,
+    )
+
+
+def _exigir_editable(almacen: Almacen, id_movimiento: int) -> None:
+    if not _buscar(almacen, id_movimiento).editable:
+        raise HTTPException(409, "Los datos que avisó el banco no se cambian")
 
 
 def _en_lima(fecha: datetime) -> datetime:

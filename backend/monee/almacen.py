@@ -72,6 +72,11 @@ CREATE TABLE IF NOT EXISTS cuotas (
     movimiento_id INTEGER PRIMARY KEY REFERENCES movimientos (id),
     numero        INTEGER NOT NULL CHECK (numero BETWEEN 2 AND 36)
 );
+-- Solo lo que escribió el usuario. El mensaje de Yape queda intacto en movimientos.detalle.
+CREATE TABLE IF NOT EXISTS descripciones (
+    movimiento_id INTEGER PRIMARY KEY REFERENCES movimientos (id),
+    texto         TEXT NOT NULL  -- vacío si borró el mensaje de Yape
+);
 """
 
 # Un feriado largo no pasa de unos días. Con un cambio más antiguo es mejor no convertir.
@@ -210,6 +215,33 @@ class Almacen:
         """Guarda un gasto escrito a mano. No tiene correo que lo respalde."""
         with self._db:
             return self._insertar(nuevo)
+
+    def corregir_manual(self, id_movimiento: int, nuevo: Movimiento) -> None:
+        """Reemplaza un gasto escrito a mano. Quien llama comprueba que lo sea."""
+        with self._db:
+            self._db.execute(
+                """UPDATE movimientos SET centimos = ?, moneda = ?, fecha = ?, contraparte = ?,
+                                          detalle = ? WHERE id = ?""",
+                (_centimos(nuevo.monto), nuevo.moneda, nuevo.fecha.isoformat(), nuevo.contraparte,
+                 nuevo.detalle, id_movimiento),
+            )
+
+    def borrar_manual(self, id_movimiento: int) -> None:
+        with self._db:
+            # Lo que se creía un duplicado de este gasto deja de serlo.
+            self._db.execute(
+                "UPDATE movimientos SET posible_duplicado_de = NULL WHERE posible_duplicado_de = ?",
+                (id_movimiento,),
+            )
+            for tabla in ("clasificaciones", "cuotas", "descripciones"):
+                self._db.execute(f"DELETE FROM {tabla} WHERE movimiento_id = ?", (id_movimiento,))
+            self._db.execute("DELETE FROM movimientos WHERE id = ?", (id_movimiento,))
+
+    def describir(self, id_movimiento: int, texto: str) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO descripciones VALUES (?, ?)", (id_movimiento, texto)
+            )
 
     def agregar_pago(self, pago: PagoTarjeta, id_correo: str | None = None) -> None:
         with self._db:
