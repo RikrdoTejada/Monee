@@ -71,6 +71,10 @@ class Almacen:
         self._db.execute("PRAGMA journal_mode = WAL")
         self._db.executescript(_ESQUEMA)
 
+    @property
+    def conexion(self) -> sqlite3.Connection:
+        return self._db
+
     def cerrar(self) -> None:
         self._db.close()
 

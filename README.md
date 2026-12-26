@@ -84,6 +84,19 @@ sudo install -o 1000 -g 1000 copias/monee-AAAA-MM-DD.db datos/monee.db
 docker compose up -d
 ```
 
+## Clasificar gastos
+
+Los comercios conocidos reciben su categoría solos. El resto queda por revisar, igual que los
+pagos a personas. Mientras llega la app, se clasifican desde la terminal:
+
+```powershell
+$env:MONEE_TITULAR = "Tu Nombre Completo"
+python -m monee.revisar
+```
+
+En el servidor: `docker compose exec worker python -m monee.revisar`. Monee recuerda cada
+respuesta: en un comercio la aplica la próxima vez y en una persona la usa como sugerencia.
+
 ## Dólares
 
 El monto original se conserva y el monto en soles se calcula con el tipo de cambio de venta
@@ -99,6 +112,9 @@ cambio, así que puede haber una pequeña diferencia con tu estado de cuenta.
 | `monee/modelos.py` | Define `Movimiento` y `Lectura` |
 | `monee/lectores/` | Un lector por fuente: `bcp`, `tarjeta_io` y `yape` |
 | `monee/duplicados.py` | Decide si dos avisos son el mismo movimiento |
+| `monee/nombres.py` | Limpia nombres y distingue comercios de personas |
+| `monee/clasificacion.py` | Asigna categorías y aprende de tus respuestas |
+| `monee/revisar.py` | Clasifica desde la terminal lo que está por revisar |
 | `monee/almacen.py` | Guarda correos y movimientos en SQLite |
 | `monee/gmail.py` | Busca y descarga correos con permiso de solo lectura |
 | `monee/sincronizar.py` | Procesa los correos nuevos desde la última revisión |

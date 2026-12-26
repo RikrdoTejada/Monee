@@ -7,6 +7,7 @@ Variables de entorno:
   MONEE_DESDE      fecha AAAA-MM-DD desde la que se leen correos (obligatoria)
   MONEE_INTERVALO  segundos entre revisiones (por defecto, 300)
   MONEE_COPIAS     carpeta para la copia diaria de la base (sin ella no se hacen copias)
+  MONEE_TITULAR    tu nombre completo; los pagos a ti mismo no cuentan como gasto
 """
 
 import logging
@@ -22,6 +23,7 @@ from requests import RequestException
 
 from .almacen import Almacen
 from .cambio import Bcrp, ErrorCambio, actualizar_cambio
+from .clasificacion import Clasificador
 from .copias import copiar_si_toca
 from .gmail import ErrorGmail, Gmail
 from .lectores.valores import LIMA
@@ -46,8 +48,10 @@ def main(argumentos: list[str]) -> int:
         registro.info("Correos por revisar leídos de nuevo: %s", dict(releidos))
     bcrp = Bcrp()
     copias = os.environ.get("MONEE_COPIAS")
+    clasificador = Clasificador(almacen, os.environ.get("MONEE_TITULAR", ""))
     while True:
         gmail_bien = _revisar(gmail, almacen, inicio)
+        _clasificar(clasificador)
         cambio_bien = _convertir(bcrp, almacen)
         copia_bien = _copiar(almacen, Path(copias)) if copias else True
         if "--una-vez" in argumentos:
@@ -70,6 +74,12 @@ def _revisar(gmail: Gmail, almacen: Almacen, inicio: datetime) -> bool:
         return False
     registro.info("Revisión terminada: %s", dict(total) or "sin novedades")
     return True
+
+
+def _clasificar(clasificador: Clasificador) -> None:
+    total = clasificador.clasificar_pendientes()
+    if total["clasificado"] or total["no cuenta"]:  # sin esto se repetiría en cada revisión
+        registro.info("Clasificación: %s", dict(total))
 
 
 def _convertir(bcrp: Bcrp, almacen: Almacen) -> bool:
