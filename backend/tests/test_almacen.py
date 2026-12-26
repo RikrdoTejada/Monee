@@ -2,6 +2,7 @@ import pytest
 
 from ejemplos import BCP, YAPE, crudo, reporte
 from monee.almacen import Almacen
+from monee.modelos import Lectura
 
 
 @pytest.fixture
@@ -88,3 +89,15 @@ def test_lo_que_no_se_entiende_se_conserva(almacen):
     assert almacen.guardar("raro", crudo(BCP, "Asunto nuevo")) == {"revisar": 1}
     assert almacen.guardar("rechazo", crudo(BCP, "Se rechazó tu compra")) == {"ignorado": 1}
     assert almacen.movimientos() == []
+
+
+def test_relee_los_pendientes_cuando_los_lectores_mejoran(almacen, monkeypatch):
+    with monkeypatch.context() as version_anterior:
+        version_anterior.setattr("monee.almacen.leer_correo", lambda correo: Lectura(error="?"))
+        almacen.guardar("gasto", yapeo())
+        almacen.guardar("aviso", crudo(YAPE, "Cambios en monto de yapeo alto"))
+        almacen.guardar("raro", crudo(BCP, "Asunto nuevo"))
+
+    assert almacen.releer_pendientes() == {"nuevo": 1, "ignorado": 1, "revisar": 1}
+    assert almacen.releer_pendientes() == {"revisar": 1}
+    assert len(almacen.movimientos()) == 1

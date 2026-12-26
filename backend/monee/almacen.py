@@ -9,7 +9,7 @@ from pathlib import Path
 from .correo import Correo
 from .duplicados import Parecido, comparar
 from .lectores import leer_correo
-from .modelos import Movimiento, Tipo
+from .modelos import Lectura, Movimiento, Tipo
 
 _ESQUEMA = """
 CREATE TABLE IF NOT EXISTS correos (
@@ -82,7 +82,7 @@ class Almacen:
 
             correo = Correo.desde_bytes(original)
             lectura = leer_correo(correo)
-            estado = "revisar" if lectura.error else "ignorado" if lectura.ignorado else "leido"
+            estado = _estado(lectura)
             self._db.execute(
                 "INSERT INTO correos VALUES (?, ?, ?, ?, ?, ?)",
                 (id_correo, correo.remitente, correo.asunto, original, estado,
@@ -91,6 +91,26 @@ class Almacen:
             if estado != "leido":
                 return Counter({estado: 1})
             return Counter(self._registrar(m, id_correo) for m in lectura.movimientos)
+
+    def releer_pendientes(self) -> Counter:
+        """Vuelve a leer los correos por revisar, por si los lectores ya los entienden."""
+        total = Counter()
+        with self._db:
+            pendientes = self._db.execute(
+                "SELECT id, original FROM correos WHERE estado = 'revisar'"
+            ).fetchall()
+            for fila in pendientes:
+                lectura = leer_correo(Correo.desde_bytes(fila["original"]))
+                estado = _estado(lectura)
+                self._db.execute(
+                    "UPDATE correos SET estado = ?, motivo = ? WHERE id = ?",
+                    (estado, lectura.error or lectura.ignorado, fila["id"]),
+                )
+                if estado == "leido":
+                    total.update(self._registrar(m, fila["id"]) for m in lectura.movimientos)
+                else:
+                    total[estado] += 1
+        return total
 
     def conoce(self, id_correo: str) -> bool:
         fila = self._db.execute("SELECT 1 FROM correos WHERE id = ?", (id_correo,)).fetchone()
@@ -191,6 +211,10 @@ class Almacen:
             "INSERT INTO avisos VALUES (?, ?, ?, ?)",
             (id_movimiento, id_correo, nuevo.fuente, nuevo.operacion),
         )
+
+
+def _estado(lectura: Lectura) -> str:
+    return "revisar" if lectura.error else "ignorado" if lectura.ignorado else "leido"
 
 
 def _centimos(monto: Decimal) -> int:

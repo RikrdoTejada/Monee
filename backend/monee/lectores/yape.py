@@ -25,6 +25,8 @@ def leer(correo: Correo) -> Lectura:
             if nombre.lower().endswith(".xlsx"):
                 return Lectura(tuple(leer_reporte(contenido)))
         return Lectura(error="el historial de Yape no trae el Excel")
+    if "cambios en monto de yapeo" in asunto:
+        return Lectura(ignorado="aviso de seguridad o configuración")
     return Lectura(error="asunto de Yape no reconocido")
 
 
