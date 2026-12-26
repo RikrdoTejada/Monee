@@ -39,6 +39,8 @@ def main(argumentos: list[str]) -> int:
         return 2
 
     almacen = Almacen(datos / "monee.db")
+    if releidos := almacen.releer_pendientes():  # quizá esta versión entiende más correos
+        registro.info("Correos por revisar leídos de nuevo: %s", dict(releidos))
     bcrp = Bcrp()
     while True:
         gmail_bien = _revisar(gmail, almacen, inicio)

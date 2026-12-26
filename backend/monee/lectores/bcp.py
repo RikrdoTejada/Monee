@@ -4,6 +4,18 @@ from .valores import leer_fecha, leer_monto, requerido
 
 REMITENTE = "notificaciones@notificacionesbcp.com.pe"
 
+# Avisos de seguridad y configuración. Las frases son específicas a propósito: ante un asunto
+# nuevo es preferible revisar de más que ignorar un gasto.
+_SIN_GASTO = (
+    "constancia de envio de otp",
+    "bienvenida a su billetera digital",
+    "confirmación de activación de tu tarjeta",
+    "constancia cambio de clave",
+    "constancia de configuración de clave",
+    "constancia de configuración de tarjeta",
+    "tu solicitud de tarjeta de crédito ha sido procesada",
+)
+
 
 def leer(correo: Correo) -> Lectura:
     asunto = correo.asunto.lower()
@@ -13,6 +25,8 @@ def leer(correo: Correo) -> Lectura:
         return Lectura((_movimiento(correo, Tipo.GASTO, "Total del consumo"),))
     if "realizamos una devolución" in asunto:
         return Lectura((_movimiento(correo, Tipo.DEVOLUCION, "Total devuelto"),))
+    if any(frase in asunto for frase in _SIN_GASTO):
+        return Lectura(ignorado="aviso de seguridad o configuración")
     return Lectura(error="asunto de BCP no reconocido")
 
 

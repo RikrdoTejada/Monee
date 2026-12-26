@@ -71,6 +71,7 @@ cambio, así que puede haber una pequeña diferencia con tu estado de cuenta.
 | `monee/probar.py` | Muestra el resultado de leer un `.eml` |
 
 Un correo termina en uno de tres resultados: movimientos, ignorado o error. Los
-errores irán a "Por revisar"; nunca se descartan en silencio.
+errores irán a "Por revisar"; nunca se descartan en silencio y se vuelven a leer cada vez que
+arranca el worker, por si una versión nueva ya los entiende.
 
 Los correos, los Excel y las credenciales están excluidos en `.gitignore`.

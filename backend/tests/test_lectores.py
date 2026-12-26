@@ -88,6 +88,15 @@ def test_reporte_yape():
     (IO, "Pagaste con éxito tu Tarjeta iO."),
     (IO, "Tarjeta iO - Envío de Estado de Cuenta"),
     ("Tienda <ofertas@example.com>", "Realizaste un consumo"),
+    (BCP, "ENVIO AUTOMATICO - CONSTANCIA DE ENVIO DE OTP APPLE PAY"),
+    (BCP, "ENVIO AUTOMATICO - CONSTANCIA DE ENVIO DE OTP GOOGLE PAY"),
+    (BCP, "¡Le damos la bienvenida a su billetera digital! - Servicio de Notificaciones BCP"),
+    (BCP, "CONFIRMACIÓN DE ACTIVACIÓN DE TU TARJETA DE CRÉDITO"),
+    (BCP, "Constancia cambio de clave de Tarjeta - Banca Móvil BCP"),
+    (BCP, "Constancia de Configuración de Clave - Servicio de Notificaciones BCP"),
+    (BCP, "Constancia de Configuración de Tarjeta en Banca Móvil BCP"),
+    (BCP, "Tu solicitud de Tarjeta de Crédito ha sido procesada exitosamente"),
+    (YAPE, "Cambios en monto de yapeo alto"),
 ])
 def test_correos_que_se_ignoran(remitente, asunto):
     lectura = leer_correo(correo(remitente, asunto))
