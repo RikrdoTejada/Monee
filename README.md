@@ -4,7 +4,7 @@ Registro automático de gastos personales a partir de los correos de BCP, iO y Y
 
 ## Estado
 
-Fase 2: lee Gmail, une duplicados y guarda los gastos en SQLite. Falta la app.
+Fase 2: lee Gmail, une duplicados, convierte dólares y guarda los gastos en SQLite. Falta la app.
 
 ## Probar
 
@@ -47,6 +47,13 @@ Monee pide permiso de solo lectura y busca únicamente correos de BCP, iO y Yape
 `--una-vez`, el worker revisa cada 5 minutos. `credentials.json` y `datos/` no se suben al
 repositorio.
 
+## Dólares
+
+El monto original se conserva y el monto en soles se calcula con el tipo de cambio de venta
+de la SBS que publica el [BCRP](https://estadisticas.bcrp.gob.pe/estadisticas/series/ayuda/api).
+Los fines de semana y feriados se usa el último publicado. Tu banco aplica su propio tipo de
+cambio, así que puede haber una pequeña diferencia con tu estado de cuenta.
+
 ## Estructura
 
 | Archivo | Qué hace |
@@ -58,6 +65,7 @@ repositorio.
 | `monee/almacen.py` | Guarda correos y movimientos en SQLite |
 | `monee/gmail.py` | Busca y descarga correos con permiso de solo lectura |
 | `monee/sincronizar.py` | Procesa los correos nuevos desde la última revisión |
+| `monee/cambio.py` | Consigue el tipo de cambio del dólar |
 | `monee/worker.py` | Repite la revisión cada cierto tiempo |
 | `monee/autorizar.py` | Obtiene el permiso de Gmail |
 | `monee/probar.py` | Muestra el resultado de leer un `.eml` |

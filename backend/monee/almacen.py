@@ -2,7 +2,7 @@
 
 import sqlite3
 from collections import Counter
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -45,6 +45,21 @@ CREATE TABLE IF NOT EXISTS ajustes (
     nombre TEXT PRIMARY KEY,
     valor  TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS cambios (
+    dia           TEXT PRIMARY KEY,
+    millonesimas  INTEGER NOT NULL  -- soles por dólar, multiplicados por un millón
+);
+"""
+
+# Un feriado largo no pasa de unos días. Con un cambio más antiguo es mejor no convertir.
+DIAS_SIN_CAMBIO = 10
+
+# El último cambio publicado hasta el día del movimiento, para que un domingo use el del viernes.
+_CAMBIO_DEL_DIA = f"""
+    SELECT millonesimas FROM cambios
+    WHERE dia BETWEEN date(substr(m.fecha, 1, 10), '-{DIAS_SIN_CAMBIO} days')
+                  AND substr(m.fecha, 1, 10)
+    ORDER BY dia DESC LIMIT 1
 """
 
 
@@ -90,7 +105,42 @@ class Almacen:
             self._db.execute("INSERT OR REPLACE INTO ajustes VALUES (?, ?)", (nombre, valor))
 
     def movimientos(self) -> list[sqlite3.Row]:
-        return self._db.execute("SELECT * FROM movimientos ORDER BY fecha, id").fetchall()
+        """Incluye `centimos_pen`, el monto en soles. Es NULL si aún no hay tipo de cambio.
+
+        Se calcula al leer: el monto original no se toca y, si el cambio del día se publica
+        más tarde, el valor se corrige solo.
+        """
+        return self._db.execute(
+            f"""SELECT m.*, CASE moneda
+                    WHEN 'PEN' THEN centimos
+                    WHEN 'USD' THEN (centimos * ({_CAMBIO_DEL_DIA}) + 500000) / 1000000
+                END AS centimos_pen
+                FROM movimientos AS m ORDER BY fecha, id"""
+        ).fetchall()
+
+    def guardar_cambios(self, ventas: dict[date, Decimal]) -> None:
+        with self._db:
+            self._db.executemany(
+                "INSERT OR REPLACE INTO cambios VALUES (?, ?)",
+                [(dia.isoformat(), int(venta * 1_000_000)) for dia, venta in ventas.items()],
+            )
+
+    def ultimo_dia_con_cambio(self) -> date | None:
+        dia = self._db.execute("SELECT MAX(dia) FROM cambios").fetchone()[0]
+        return date.fromisoformat(dia) if dia else None
+
+    def primer_dia_sin_cambio(self) -> date | None:
+        """Día del primer movimiento en dólares cuyo tipo de cambio falta o es provisional.
+
+        Es provisional mientras no se publique el de ese día o el de uno posterior.
+        """
+        dia = self._db.execute(
+            f"""SELECT MIN(substr(fecha, 1, 10)) FROM movimientos AS m
+                WHERE moneda = 'USD'
+                  AND (({_CAMBIO_DEL_DIA}) IS NULL
+                       OR NOT EXISTS (SELECT 1 FROM cambios WHERE dia >= substr(m.fecha, 1, 10)))"""
+        ).fetchone()[0]
+        return date.fromisoformat(dia) if dia else None
 
     def _registrar(self, nuevo: Movimiento, id_correo: str) -> str:
         dudoso_de = None

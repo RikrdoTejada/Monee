@@ -1,4 +1,4 @@
-"""Revisa Gmail cada cierto tiempo.
+"""Revisa Gmail y el tipo de cambio cada cierto tiempo.
 
 Uso: python -m monee.worker [--una-vez]
 
@@ -19,6 +19,7 @@ from google.auth.exceptions import GoogleAuthError, RefreshError
 from requests import RequestException
 
 from .almacen import Almacen
+from .cambio import Bcrp, ErrorCambio, actualizar_cambio
 from .gmail import Gmail
 from .lectores.valores import LIMA
 from .sincronizar import sincronizar
@@ -38,10 +39,12 @@ def main(argumentos: list[str]) -> int:
         return 2
 
     almacen = Almacen(datos / "monee.db")
+    bcrp = Bcrp()
     while True:
-        bien = _revisar(gmail, almacen, inicio)
+        gmail_bien = _revisar(gmail, almacen, inicio)
+        cambio_bien = _convertir(bcrp, almacen)
         if "--una-vez" in argumentos:
-            return 0 if bien else 1
+            return 0 if gmail_bien and cambio_bien else 1
         time.sleep(intervalo)
 
 
@@ -56,6 +59,15 @@ def _revisar(gmail: Gmail, almacen: Almacen, inicio: datetime) -> bool:
         registro.warning("No se pudo leer Gmail (%s); se reintentará", type(error).__name__)
         return False
     registro.info("Revisión terminada: %s", dict(total) or "sin novedades")
+    return True
+
+
+def _convertir(bcrp: Bcrp, almacen: Almacen) -> bool:
+    try:
+        actualizar_cambio(bcrp, almacen)
+    except (ErrorCambio, RequestException) as error:
+        registro.warning("No se pudo leer el tipo de cambio (%s); se reintentará", error)
+        return False
     return True
 
 
