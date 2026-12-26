@@ -47,6 +47,43 @@ Monee pide permiso de solo lectura y busca únicamente correos de BCP, iO y Yape
 `--una-vez`, el worker revisa cada 5 minutos. `credentials.json` y `datos/` no se suben al
 repositorio.
 
+## Instalar en el servidor
+
+Necesitas Docker con Compose. En el servidor:
+
+```bash
+git clone https://github.com/RikrdoTejada/Monee.git monee && cd monee
+cp .env.example .env    # ajusta MONEE_DESDE
+mkdir -p datos copias
+```
+
+Copia desde tu PC el contenido de `backend/datos/` a `datos/`, con el worker de la PC detenido.
+Como mínimo hace falta `token.json`; con `monee.db` conservas lo ya leído. Luego:
+
+```bash
+sudo chown -R 1000:1000 datos copias
+sudo chmod 700 datos copias
+docker compose up -d --build
+docker compose logs -f
+```
+
+Para actualizar: `git pull && docker compose up -d --build`.
+
+### Copias de seguridad
+
+Cada día se guarda una copia de la base y se conservan las 14 últimas. Contienen tus correos,
+así que cuida esa carpeta. Define `MONEE_CARPETA_COPIAS` en otro disco: si están en el mismo, no
+te protegen si ese disco falla. `token.json` no se copia; si se pierde, autoriza de nuevo.
+
+Para restaurar una copia:
+
+```bash
+docker compose down
+sudo rm -f datos/monee.db-wal datos/monee.db-shm
+sudo install -o 1000 -g 1000 copias/monee-AAAA-MM-DD.db datos/monee.db
+docker compose up -d
+```
+
 ## Dólares
 
 El monto original se conserva y el monto en soles se calcula con el tipo de cambio de venta
@@ -66,6 +103,7 @@ cambio, así que puede haber una pequeña diferencia con tu estado de cuenta.
 | `monee/gmail.py` | Busca y descarga correos con permiso de solo lectura |
 | `monee/sincronizar.py` | Procesa los correos nuevos desde la última revisión |
 | `monee/cambio.py` | Consigue el tipo de cambio del dólar |
+| `monee/copias.py` | Guarda la copia diaria de la base |
 | `monee/worker.py` | Repite la revisión cada cierto tiempo |
 | `monee/autorizar.py` | Obtiene el permiso de Gmail |
 | `monee/probar.py` | Muestra el resultado de leer un `.eml` |

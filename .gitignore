@@ -6,6 +6,7 @@ __pycache__/
 # Datos personales y secretos: nunca se suben al repositorio
 .env
 datos/
+copias/
 *.eml
 *.xlsx
 *.pdf
