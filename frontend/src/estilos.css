@@ -103,3 +103,36 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 .aviso { padding: 48px 20px; text-align: center; color: var(--apagado); }
 .aviso .secundario { margin-top: 16px; color: var(--texto); }
+
+.barra {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: calc(env(safe-area-inset-top) + 6px) 20px 6px;
+}
+.barra button { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--acento); font-size: 16px; }
+.barra h1 { font-size: 17px; }
+.margen { padding: 10px 20px 20px; }
+.margen .rotulo { margin: 18px 0 8px; font-size: 15px; font-weight: 500; color: var(--apagado); }
+.pie {
+  display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--linea);
+  padding: 12px 20px calc(env(safe-area-inset-bottom) + 12px);
+}
+.pie .primario, .pie .secundario { flex: none; }
+
+.monto-nuevo { display: flex; align-items: center; gap: 12px; }
+.monto-nuevo label { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; font: 500 24px var(--cifras); color: var(--apagado); }
+.monto-nuevo input { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--texto); font: 600 44px/1.4 var(--cifras); letter-spacing: -2px; }
+input::placeholder { color: #5c6b80; }
+
+/* Con menos de 16 px, Safari en iPhone acerca la pantalla al escribir. */
+.campo { display: flex; align-items: center; min-height: 53px; border-bottom: 1px solid var(--linea); }
+.campo span { width: 90px; font-size: 15px; color: var(--apagado); }
+.campo input { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: var(--texto); font: 500 16px "IBM Plex Sans", sans-serif; text-align: left; }
+.campo input::-webkit-date-and-time-value { text-align: left; }
+
+.comercio { font-size: 20px; overflow-wrap: anywhere; }
+.detalle { margin: 14px 0 0; }
+.detalle div { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 47px; border-bottom: 1px solid var(--linea); font-size: 15px; }
+.detalle dt { color: var(--apagado); }
+.detalle dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.detalle select { min-height: 44px; border: 0; background: var(--fondo); color: var(--acento); font: 500 16px "IBM Plex Sans", sans-serif; text-align: right; }
+.ayuda { margin-top: 12px; }

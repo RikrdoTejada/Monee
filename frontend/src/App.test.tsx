@@ -7,7 +7,7 @@ import { agrupar } from "./Inicio";
 
 const base: Movimiento = {
   id: 1, tipo: "gasto", centimos: 3850, moneda: "PEN", centimos_pen: 3850,
-  fecha: "2026-12-25T19:05:00-05:00", contraparte: "TIENDA UNO", fuente: "bcp", tarjeta: "1234",
+  fecha: "2026-12-25T19:05:00-05:00", contraparte: "TIENDA UNO", fuente: "bcp", operacion: "555001", tarjeta: "1234",
   detalle: null, estado: "por_revisar", categoria_id: null, posible_duplicado_de: null, cuotas: 1,
 };
 const delMes = (cambios: Partial<MovimientoDelMes>): MovimientoDelMes => ({
@@ -29,6 +29,14 @@ beforeEach(() => {
   ];
   vi.stubGlobal("fetch", async (ruta: string, opciones?: RequestInit) => {
     if (falla) return new Response("", { status: 500 });
+    if (opciones?.method === "POST") {
+      guardados.push([ruta, JSON.parse(opciones.body as string)]);
+      return Response.json(base, { status: 201 });
+    }
+    if (ruta.endsWith("/cuotas")) {
+      guardados.push([ruta, JSON.parse(opciones!.body as string)]);
+      return new Response(null, { status: 204 });
+    }
     if (opciones?.method === "PUT") {
       guardados.push([ruta, JSON.parse(opciones.body as string)]);
       pendientes = pendientes.filter((p) => !ruta.includes(`/${p.movimiento.id}/`));
@@ -38,6 +46,7 @@ beforeEach(() => {
       return Response.json([{ id: 1, nombre: "Compras" }, { id: 2, nombre: "Restaurantes" }]);
     }
     if (ruta.endsWith("/por-revisar")) return Response.json(pendientes);
+    if (ruta.endsWith("/movimientos/1")) return Response.json(base);
     const mes = ruta.slice(-7);
     return Response.json({ mes, total_centimos: 3850, movimientos: [delMes({})] });
   });
@@ -96,4 +105,37 @@ test("agrupa por día y suma las cuotas anteriores desde el día 1", () => {
   const mes = { mes: "2026-12", total_centimos: 570, movimientos };
   expect(acumulado(mes, "2026-12-04")).toEqual([500, 500, 570, 570]);
   expect(acumulado(mes, "2027-01-02")).toHaveLength(31);
+});
+
+test("agrega un gasto a mano y vuelve a su mes", async () => {
+  location.hash = "#agregar";
+  render(<App />);
+  const guardar = await screen.findByRole("button", { name: "Guardar gasto" });
+  const escribir = (campo: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(campo), { target: { value } });
+  escribir("Monto", "42,5");
+  escribir("Dónde", " FARMACIA ");
+  escribir("Fecha", "2026-11-30");
+  escribir("Hora", "11:40");
+  expect(guardar).toHaveProperty("disabled", true); // falta la categoría
+  fireEvent.click(screen.getByRole("button", { name: "Compras" }));
+  fireEvent.click(guardar);
+  await waitFor(() => expect(location.hash).toBe("#inicio/2026-11"));
+  expect(guardados).toEqual([["/api/movimientos", {
+    monto: "42.5", moneda: "PEN", fecha: "2026-11-30T11:40", contraparte: "FARMACIA",
+    medio: "BBVA", categoria_id: 1,
+  }]]);
+});
+
+test("en el detalle se cambian las cuotas y la categoría", async () => {
+  location.hash = "#gasto/1";
+  render(<App />);
+  const cuotas = await screen.findByLabelText<HTMLSelectElement>("Cuotas");
+  fireEvent.change(cuotas, { target: { value: "4" } });
+  await waitFor(() => expect(cuotas.disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Restaurantes" }));
+  await waitFor(() => expect(guardados).toEqual([
+    ["/api/movimientos/1/cuotas", { numero: 4 }],
+    ["/api/movimientos/1/categoria", { categoria_id: 2 }],
+  ]));
 });

@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { api, type Categoria, type MovimientoDelMes } from "./api";
 import { Aviso } from "./Aviso";
 import { hoyEnLima, monto, nombreDia, nombreMes, original, sumarMeses } from "./formato";
@@ -7,15 +7,18 @@ import { Icono } from "./Icono";
 import { usarDatos } from "./usarDatos";
 
 interface Props {
+  mes: string;
   categorias: Categoria[];
   navegacion: ReactNode;
 }
 
-export function Inicio({ categorias, navegacion }: Props) {
+export function Inicio({ mes, categorias, navegacion }: Props) {
   const hoy = hoyEnLima();
-  const [mes, setMes] = useState(hoy.slice(0, 7));
   const { valor, error, recargar } = usarDatos(mes, () => api.mes(mes));
   const nombres = new Map(categorias.map((c) => [c.id, c.nombre]));
+
+  // El mes va en la dirección para volver al mismo al salir del detalle de un gasto.
+  const irA = (otro: string) => location.replace(`#inicio/${otro}`);
 
   return (
     <div className="pantalla">
@@ -25,13 +28,13 @@ export function Inicio({ categorias, navegacion }: Props) {
           <div className="total">{valor ? monto(valor.total_centimos) : "–"}</div>
         </div>
         <div className="meses">
-          <button aria-label="Mes anterior" onClick={() => setMes(sumarMeses(mes, -1))}>
+          <button aria-label="Mes anterior" onClick={() => irA(sumarMeses(mes, -1))}>
             <Icono nombre="anterior" />
           </button>
           <button
             aria-label="Mes siguiente"
             disabled={mes >= hoy.slice(0, 7)}
-            onClick={() => setMes(sumarMeses(mes, 1))}
+            onClick={() => irA(sumarMeses(mes, 1))}
           >
             <Icono nombre="siguiente" />
           </button>
@@ -90,11 +93,9 @@ function Fila({ m, categoria }: { m: MovimientoDelMes; categoria: string | undef
   );
   return (
     <li>
-      {m.estado === "por_revisar" ? (
-        <a className="fila" href={`#revisar/${m.id}`}>{contenido}</a>
-      ) : (
-        <div className="fila">{contenido}</div>
-      )}
+      <a className="fila" href={m.estado === "por_revisar" ? `#revisar/${m.id}` : `#gasto/${m.id}`}>
+        {contenido}
+      </a>
     </li>
   );
 }
