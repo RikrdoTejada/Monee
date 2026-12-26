@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { api, type Cobro, type Emisor, type Tarjeta } from "./api";
 import { Aviso } from "./Aviso";
-import { diaCorto, hoyEnLima, monto } from "./formato";
+import { diaCorto, hoyEnLima, monto, tono } from "./formato";
 import { usarDatos } from "./usarDatos";
 
 const EMISORES: [Emisor, string][] = [["bcp", "BCP"], ["io", "iO"]];
@@ -42,7 +42,7 @@ export function Tarjetas({ navegacion }: { navegacion: ReactNode }) {
                       <span className="nombre">{m.contraparte}</span>
                       <span className="nota">Cuota {m.cuota} de {m.cuotas}</span>
                     </span>
-                    <span className="monto">
+                    <span className={`monto ${tono(m)}`}>
                       {m.centimos_mes === null ? "sin cambio" : monto(m.centimos_mes)}
                     </span>
                   </a>

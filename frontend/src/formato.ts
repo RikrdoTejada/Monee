@@ -82,3 +82,14 @@ export function medio(m: Movimiento): string {
 /** El monto original si no es en soles: "US$ 3.95". */
 export const original = (m: Movimiento) =>
   m.moneda === "PEN" ? null : `${m.moneda === "USD" ? "US$" : m.moneda} ${monto(m.centimos)}`;
+
+/**
+ * Clase CSS con el color del monto: verde si entra dinero, rojo si es un gasto (aunque falte
+ * revisarlo) y gris si no cuenta.
+ */
+export function tono(m: Movimiento): "entra" | "sale" | "apagado" {
+  // La API también marca los ingresos como "no_cuenta", así que van primero.
+  if (m.tipo === "ingreso") return "entra";
+  if (m.estado === "no_cuenta") return "apagado";
+  return m.tipo === "devolucion" ? "entra" : "sale";
+}

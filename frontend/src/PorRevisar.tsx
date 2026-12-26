@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, type Categoria, type Pendiente } from "./api";
 import { LARGO_DESCRIPCION } from "./Descripcion";
-import { cuando, hoyEnLima, medio, monto, original } from "./formato";
+import { cuando, hoyEnLima, medio, monto, original, tono } from "./formato";
 import { Icono } from "./Icono";
 import { Opciones } from "./Opciones";
 
@@ -66,7 +66,7 @@ export function PorRevisar({ categorias, pendientes, abierto, alCambiar, navegac
                     <span className="nota descripcion">{p.movimiento.descripcion}</span>
                   )}
                 </span>
-                <span className="monto">{montoDe(p)}</span>
+                <span className={`monto ${tono(p.movimiento)}`}>{montoDe(p)}</span>
               </a>
             </li>
           ))}
@@ -120,7 +120,7 @@ function Panel({ pendiente, categorias, alResponder }: PropsPanel) {
     <section className="panel" aria-labelledby="titulo-panel">
       <div className="titulo-panel">
         <h2 id="titulo-panel">{movimiento.contraparte}</h2>
-        <span className="monto">{montoDe(pendiente)}</span>
+        <span className={`monto ${tono(movimiento)}`}>{montoDe(pendiente)}</span>
         <a href="#revisar" aria-label="Cerrar"><Icono nombre="cerrar" /></a>
       </div>
       <p className="nota">

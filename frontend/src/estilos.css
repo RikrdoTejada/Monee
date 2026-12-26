@@ -11,6 +11,8 @@
   --acento: #7cc4ff;
   --sobre-acento: #0c1722;
   --atencion: #ffc46b;
+  --entra: #6fdc9a;
+  --sale: #ff8d8d;
   --cifras: "IBM Plex Mono", monospace;
   color-scheme: dark;
 }
@@ -65,7 +67,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 .nota { display: block; font-size: 13px; line-height: 1.4; color: var(--apagado); }
 .nota.pendiente { color: var(--atencion); }
 .monto { font: 500 16px var(--cifras); white-space: nowrap; }
-.monto.apagado { color: var(--apagado); }
+.entra { color: var(--entra); }
+.sale { color: var(--sale); }
+.apagado { color: var(--apagado); }
 
 .panel {
   display: flex; flex-direction: column; gap: 12px; max-height: 70dvh; overflow-y: auto;

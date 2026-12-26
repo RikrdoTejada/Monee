@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Movimiento, MovimientoDelMes, Pendiente } from "./api";
 import { App } from "./App";
 import { acumulado } from "./GraficoDelMes";
+import { tono } from "./formato";
 import { agrupar } from "./Inicio";
 
 const base: Movimiento = {
@@ -188,4 +189,15 @@ test("borrar pide confirmación", async () => {
   expect(guardados).toEqual([]);
   fireEvent.click(screen.getByRole("button", { name: "Sí, borrar" }));
   await waitFor(() => expect(guardados).toEqual([["/api/movimientos/1", null]]));
+});
+
+test("el color del monto depende de si entra, sale o no cuenta", () => {
+  const colores = ([
+    { tipo: "ingreso", estado: "no_cuenta" },
+    { estado: "por_revisar" },
+    { estado: "clasificado" },
+    { estado: "no_cuenta" },
+    { tipo: "devolucion", estado: "clasificado" },
+  ] as Partial<Movimiento>[]).map((cambios) => tono({ ...base, ...cambios }));
+  expect(colores).toEqual(["entra", "sale", "sale", "apagado", "entra"]);
 });
