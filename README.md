@@ -97,6 +97,19 @@ python -m monee.revisar
 En el servidor: `docker compose exec worker python -m monee.revisar`. Monee recuerda cada
 respuesta: en un comercio la aplica la próxima vez y en una persona la usa como sugerencia.
 
+## API
+
+La app usará esta API. Para probarla en tu PC:
+
+```powershell
+cd backend
+pip install -e ".[dev]"
+python -m monee.api
+```
+
+Abre <http://127.0.0.1:8000/docs> para ver y ejecutar cada operación. No pide contraseña, así que
+solo escucha en el propio equipo. No abras el puerto 8000 a internet.
+
 ## Dólares
 
 El monto original se conserva y el monto en soles se calcula con el tipo de cambio de venta
@@ -120,6 +133,8 @@ cambio, así que puede haber una pequeña diferencia con tu estado de cuenta.
 | `monee/sincronizar.py` | Procesa los correos nuevos desde la última revisión |
 | `monee/cambio.py` | Consigue el tipo de cambio del dólar |
 | `monee/copias.py` | Guarda la copia diaria de la base |
+| `monee/consultas.py` | Lista los movimientos de un mes y suma el total |
+| `monee/api.py` | API para la app |
 | `monee/worker.py` | Repite la revisión cada cierto tiempo |
 | `monee/autorizar.py` | Obtiene el permiso de Gmail |
 | `monee/probar.py` | Muestra el resultado de leer un `.eml` |
