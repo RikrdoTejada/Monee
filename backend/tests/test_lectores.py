@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 import pytest
@@ -6,7 +6,7 @@ import pytest
 from ejemplos import BCP, IO, YAPE, consumo_bcp, correo, reporte
 from monee.lectores import leer_correo
 from monee.lectores.valores import LIMA
-from monee.modelos import Tipo
+from monee.modelos import EstadoCuenta, PagoTarjeta, Tipo
 
 
 def test_consumo_bcp_en_soles():
@@ -85,8 +85,6 @@ def test_reporte_yape():
 
 @pytest.mark.parametrize("remitente, asunto", [
     (BCP, "Se rechazó tu compra por Clave PIN incorrecta"),
-    (IO, "Pagaste con éxito tu Tarjeta iO."),
-    (IO, "Tarjeta iO - Envío de Estado de Cuenta"),
     ("Tienda <ofertas@example.com>", "Realizaste un consumo"),
     (BCP, "ENVIO AUTOMATICO - CONSTANCIA DE ENVIO DE OTP APPLE PAY"),
     (BCP, "ENVIO AUTOMATICO - CONSTANCIA DE ENVIO DE OTP GOOGLE PAY"),
@@ -116,3 +114,34 @@ def test_correos_que_se_ignoran(remitente, asunto):
 def test_lo_que_no_se_entiende_va_a_revision(dudoso):
     lectura = leer_correo(dudoso)
     assert lectura.error and not lectura.movimientos
+
+
+def test_pago_de_la_tarjeta_io():
+    lectura = leer_correo(correo(IO, "Pagaste con éxito tu Tarjeta iO.", [
+        ("Fecha:", "Miércoles, 09 de diciembre del 2026"),
+        ("Hora:", "02:09 p.m."),
+        ("Se realizó el pago:", "S/500.00"),
+        ("Tarjeta de débito:", "****1234"),
+    ]))
+    fecha = datetime(2026, 12, 9, 14, 9, tzinfo=LIMA)
+    assert lectura.tarjeta == (PagoTarjeta("io", Decimal("500.00"), "PEN", fecha),)
+    assert not lectura.movimientos
+
+
+def test_estado_de_cuenta_io():
+    lectura = leer_correo(correo(IO, "Tarjeta iO - Envío de Estado de Cuenta", [
+        ("Pago total del mes", "S/1,500.50"), ("Pago mínimo", "S/30.00"),
+        ("Pago total del mes", "$2.50"), ("Pago mínimo", "$0.00"),
+        ("Último día de pago: Jueves, 12 de Nov. 2026", ""),
+    ]))
+    assert lectura.tarjeta == (EstadoCuenta(
+        emisor="io",
+        vence=date(2026, 11, 12),
+        total={"PEN": Decimal("1500.50"), "USD": Decimal("2.50")},
+        minimo={"PEN": Decimal("30.00"), "USD": Decimal("0.00")},
+    ),)
+
+
+@pytest.mark.parametrize("asunto", ["Pagaste con éxito tu Tarjeta iO.", "Envío de Estado de Cuenta"])
+def test_un_aviso_de_tarjeta_incompleto_se_revisa(asunto):
+    assert leer_correo(correo(IO, asunto)).error

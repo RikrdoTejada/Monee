@@ -1,7 +1,7 @@
 """Tipos que comparten los lectores y el resto de la aplicación."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -26,14 +26,34 @@ class Movimiento:
 
 
 @dataclass(frozen=True)
+class PagoTarjeta:
+    """Pago de una tarjeta de crédito. No es un gasto: las compras ya se contaron."""
+
+    emisor: str  # "io" o "bcp"
+    monto: Decimal
+    moneda: str
+    fecha: datetime
+
+
+@dataclass(frozen=True)
+class EstadoCuenta:
+    emisor: str
+    vence: date
+    total: dict[str, Decimal]  # por moneda
+    minimo: dict[str, Decimal]
+
+
+@dataclass(frozen=True)
 class Lectura:
     """Resultado de leer un correo.
 
     - Con `movimientos`: se entendió.
+    - Con `tarjeta`: trae pagos o un estado de cuenta, que no son gastos.
     - Con `ignorado`: se entendió y no es un gasto.
     - Con `error`: va a "Por revisar". Nunca se descarta en silencio.
     """
 
     movimientos: tuple[Movimiento, ...] = ()
+    tarjeta: tuple[PagoTarjeta | EstadoCuenta, ...] = ()
     ignorado: str | None = None
     error: str | None = None

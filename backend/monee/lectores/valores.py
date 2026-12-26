@@ -1,7 +1,7 @@
 """Conversión de montos y fechas escritos por los bancos."""
 
 import re
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -17,6 +17,7 @@ _FECHA = re.compile(
     r"\s*[-–]\s*(\d{1,2}):(\d{2})\s*([ap])\.?\s*m",
     re.IGNORECASE,
 )
+_DIA = re.compile(r"(\d{1,2})\s+de\s+([a-z]{3})[a-z]*\.?\s+(?:del?\s+)?(\d{4})", re.IGNORECASE)
 
 
 class FormatoDesconocido(ValueError):
@@ -37,6 +38,13 @@ def leer_fecha(texto: str | None) -> datetime:
     dia, mes, anio, hora, minuto, periodo = coincide.groups()
     hora_24 = int(hora) % 12 + (12 if periodo.lower() == "p" else 0)
     return datetime(int(anio), _MESES[mes.lower()], int(dia), hora_24, int(minuto), tzinfo=LIMA)
+
+
+def leer_dia(texto: str | None) -> date:
+    coincide = _DIA.search(texto or "")
+    if not coincide or coincide[2].lower() not in _MESES:
+        raise FormatoDesconocido(f"día no reconocido: {texto!r}")
+    return date(int(coincide[3]), _MESES[coincide[2].lower()], int(coincide[1]))
 
 
 def requerido(valor: str | None, nombre: str) -> str:

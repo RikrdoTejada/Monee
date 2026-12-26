@@ -1,11 +1,13 @@
 """Lecturas que combinan movimientos, categorías y tipo de cambio."""
 
 import sqlite3
+from typing import Any
 
 from .almacen import CENTIMOS_PEN
 
 _MOVIMIENTOS = f"""
     SELECT m.*, {CENTIMOS_PEN} AS centimos_pen, c.categoria_id,
+           COALESCE(q.numero, 1) AS cuotas,
            CASE
                WHEN m.tipo = 'ingreso' THEN 'no_cuenta'
                WHEN c.movimiento_id IS NULL THEN 'por_revisar'
@@ -14,30 +16,60 @@ _MOVIMIENTOS = f"""
            END AS estado
     FROM movimientos AS m
     LEFT JOIN clasificaciones AS c ON c.movimiento_id = m.id
+    LEFT JOIN cuotas AS q ON q.movimiento_id = m.id
 """
 
 
-def movimientos_del_mes(db: sqlite3.Connection, mes: str) -> list[sqlite3.Row]:
-    """`mes` tiene la forma AAAA-MM. Del más reciente al más antiguo."""
-    # Las fechas se guardan en hora de Lima, así que basta comparar el texto.
-    return db.execute(
-        f"{_MOVIMIENTOS} WHERE substr(m.fecha, 1, 7) = ? ORDER BY m.fecha DESC, m.id DESC", (mes,)
+# Cuántos meses pasaron desde la compra hasta el mes pedido.
+# Las fechas se guardan en hora de Lima, así que basta leer el año y el mes del texto.
+_MESES_DESDE_LA_COMPRA = """
+    (:anio - CAST(substr(m.fecha, 1, 4) AS INTEGER)) * 12
+    + :mes - CAST(substr(m.fecha, 6, 2) AS INTEGER)
+"""
+
+
+def movimientos_del_mes(db: sqlite3.Connection, mes: str) -> list[dict[str, Any]]:
+    """Lo que cuenta en `mes` (AAAA-MM), del más reciente al más antiguo.
+
+    Una compra en cuotas aparece en cada mes que le toca, desde el de la compra: `cuota` dice
+    cuál es y `centimos_mes`, cuánto cuenta ese mes.
+    """
+    anio, numero_mes = map(int, mes.split("-"))
+    filas = db.execute(
+        f"""{_MOVIMIENTOS}
+            WHERE {_MESES_DESDE_LA_COMPRA} BETWEEN 0 AND COALESCE(q.numero, 1) - 1
+            ORDER BY m.fecha DESC, m.id DESC""",
+        {"anio": anio, "mes": numero_mes},
     ).fetchall()
+    return [_en_el_mes(dict(fila), anio, numero_mes) for fila in filas]
+
+
+def _en_el_mes(m: dict[str, Any], anio: int, mes: int) -> dict[str, Any]:
+    cuota = (anio - int(m["fecha"][:4])) * 12 + mes - int(m["fecha"][5:7]) + 1
+    total = m["centimos_pen"]
+    centimos = None if total is None else monto_cuota(total, m["cuotas"], cuota)
+    return m | {"cuota": cuota, "centimos_mes": centimos}
+
+
+def monto_cuota(total: int, cuotas: int, cuota: int) -> int:
+    """La primera cuota lleva los céntimos que sobran al dividir."""
+    base, resto = divmod(total, cuotas)
+    return base + (resto if cuota == 1 else 0)
 
 
 def movimiento(db: sqlite3.Connection, id_movimiento: int) -> sqlite3.Row | None:
     return db.execute(f"{_MOVIMIENTOS} WHERE m.id = ?", (id_movimiento,)).fetchone()
 
 
-def total_gastado(movimientos: list[sqlite3.Row]) -> int:
+def total_gastado(movimientos: list[dict[str, Any]]) -> int:
     """Suma en céntimos de sol. Las devoluciones restan.
 
     Lo que está por revisar ya cuenta, salvo un posible duplicado: sumarlo inflaría el total.
     """
     return sum(
-        -m["centimos_pen"] if m["tipo"] == "devolucion" else m["centimos_pen"]
+        -m["centimos_mes"] if m["tipo"] == "devolucion" else m["centimos_mes"]
         for m in movimientos
         if m["estado"] == "clasificado"
         or (m["estado"] == "por_revisar" and not m["posible_duplicado_de"])
-        if m["centimos_pen"] is not None
+        if m["centimos_mes"] is not None
     )

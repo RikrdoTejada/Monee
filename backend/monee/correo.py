@@ -42,14 +42,20 @@ class Correo:
     def campo(self, *etiquetas: str, lineas: int = 1) -> str | None:
         #Devuelve el valor de una etiqueta, en la misma línea o en la siguiente.
         # `lineas=2` sirve para montos en los que "S/" y la cifra van en celdas distintas.
+        return next(iter(self.campos(*etiquetas, lineas=lineas)), None)
+
+    def campos(self, *etiquetas: str, lineas: int = 1) -> list[str]:
+        """Como `campo`, pero con todas las veces que aparece la etiqueta."""
+        valores = []
         for etiqueta in etiquetas:
             patron = re.compile(rf"{re.escape(etiqueta)}\s*:?(?:\s+(.*))?$", re.IGNORECASE)
             for i, linea in enumerate(self.lineas):
                 if coincide := patron.match(linea):
                     valor = [coincide[1]] if coincide[1] else []
                     valor += self.lineas[i + 1 : i + 1 + lineas - len(valor)]
-                    return " ".join(valor).lstrip(": ") or None
-        return None
+                    if limpio := " ".join(valor).lstrip(": "):
+                        valores.append(limpio)
+        return valores
 
 
 def limpiar(texto: str) -> str:

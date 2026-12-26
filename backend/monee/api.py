@@ -10,7 +10,8 @@ Variables de entorno: MONEE_DATOS y MONEE_TITULAR, igual que el worker, y
 
 import os
 from collections.abc import Iterator
-from datetime import datetime
+from dataclasses import asdict
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Literal
@@ -23,7 +24,8 @@ from . import consultas
 from .almacen import Almacen
 from .clasificacion import Clasificador
 from .lectores.valores import LIMA
-from .modelos import Movimiento, Tipo
+from .modelos import Movimiento, PagoTarjeta, Tipo
+from .tarjetas import Configuracion, Resumen, Tarjetas
 
 Mes = Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", examples=["2026-12"])]
 Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -49,12 +51,18 @@ class MovimientoSalida(BaseModel):
     estado: Literal["por_revisar", "clasificado", "no_cuenta"]
     categoria_id: int | None
     posible_duplicado_de: int | None
+    cuotas: int
+
+
+class MovimientoDelMes(MovimientoSalida):
+    cuota: int = Field(description="Cuál de las cuotas cuenta en el mes pedido")
+    centimos_mes: int | None = Field(description="Lo que cuenta en el mes pedido, en soles")
 
 
 class MesSalida(BaseModel):
     mes: str
     total_centimos: int
-    movimientos: list[MovimientoSalida]
+    movimientos: list[MovimientoDelMes]
 
 
 class PendienteSalida(BaseModel):
@@ -73,6 +81,54 @@ class GastoEntrada(BaseModel):
     contraparte: Texto
     medio: Texto = Field(examples=["BBVA", "Efectivo"])
     categoria_id: int
+
+
+Emisor = Literal["io", "bcp"]
+Dia = Annotated[int, Field(ge=1, le=31)]
+
+
+class CobroSalida(BaseModel):
+    cierre: date
+    vence: date
+    centimos_pen: int
+    centimos_usd: int
+    estimado: bool = Field(description="False si viene del estado de cuenta")
+    pagado: bool
+
+
+class TarjetaSalida(BaseModel):
+    emisor: Emisor
+    nombre: str
+    ultimos4: str | None
+    linea_centimos: int
+    dia_cierre: int
+    dia_pago: int
+    deuda_centimos: int = Field(description="Calculada con las compras y los pagos")
+    disponible_centimos: int
+    ultimo: CobroSalida
+    en_curso: CobroSalida
+    compras_sin_convertir: int
+
+
+class TarjetaEntrada(BaseModel):
+    nombre: Texto
+    ultimos4: Annotated[str, Field(pattern=r"^\d{4}$")] | None = Field(
+        default=None, description="Obligatorio en BCP, para no mezclar crédito y débito"
+    )
+    linea_centimos: Annotated[int, Field(gt=0)]
+    dia_cierre: Dia
+    dia_pago: Dia
+    deuda_centimos: Annotated[int, Field(ge=0)] = Field(description="La que muestra hoy el banco")
+
+
+class PagoEntrada(BaseModel):
+    monto: Annotated[Decimal, Field(gt=0, max_digits=9, decimal_places=2)]
+    moneda: Literal["PEN", "USD"] = "PEN"
+    fecha: datetime = Field(description="Sin zona horaria se entiende como hora de Lima")
+
+
+class CuotasEntrada(BaseModel):
+    numero: Annotated[int, Field(ge=1, le=36)]
 
 
 def crear_app(ruta: Path, titular: str = "") -> FastAPI:
@@ -99,7 +155,7 @@ def crear_app(ruta: Path, titular: str = "") -> FastAPI:
         return MesSalida(
             mes=mes,
             total_centimos=consultas.total_gastado(filas),
-            movimientos=[_salida(m) for m in filas],
+            movimientos=[MovimientoDelMes(**m) for m in filas],
         )
 
     @app.get("/api/movimientos/{id_movimiento}")
@@ -133,13 +189,11 @@ def crear_app(ruta: Path, titular: str = "") -> FastAPI:
     def agregar(datos: Datos, entrada: GastoEntrada) -> MovimientoSalida:
         almacen, clasificador = datos
         _exigir_categoria(clasificador, entrada.categoria_id)
-        fecha = entrada.fecha
-        fecha = fecha.astimezone(LIMA) if fecha.tzinfo else fecha.replace(tzinfo=LIMA)
         id_movimiento = almacen.agregar_manual(Movimiento(
             tipo=Tipo.GASTO,
             monto=entrada.monto,
             moneda=entrada.moneda,
-            fecha=fecha,
+            fecha=_en_lima(entrada.fecha),
             contraparte=entrada.contraparte,
             fuente="manual",
             detalle=entrada.medio,
@@ -147,7 +201,52 @@ def crear_app(ruta: Path, titular: str = "") -> FastAPI:
         clasificador.clasificar(id_movimiento, entrada.categoria_id)
         return _buscar(almacen, id_movimiento)
 
+    @app.put("/api/movimientos/{id_movimiento}/cuotas", status_code=204)
+    def fijar_cuotas(datos: Datos, id_movimiento: int, entrada: CuotasEntrada) -> None:
+        almacen, _ = datos
+        if _buscar(almacen, id_movimiento).tipo is not Tipo.GASTO:
+            raise HTTPException(409, "Solo una compra puede tener cuotas")
+        Tarjetas(almacen).fijar_cuotas(id_movimiento, entrada.numero)
+
+    @app.get("/api/tarjetas")
+    def tarjetas(datos: Datos) -> list[TarjetaSalida]:
+        return [_tarjeta(r) for r in Tarjetas(datos[0]).resumenes(datetime.now(LIMA))]
+
+    @app.put("/api/tarjetas/{emisor}", status_code=204)
+    def configurar_tarjeta(datos: Datos, emisor: Emisor, entrada: TarjetaEntrada) -> None:
+        if emisor == "bcp" and entrada.ultimos4 is None:
+            raise HTTPException(422, "Faltan los últimos 4 dígitos de la tarjeta")
+        valores = entrada.model_dump()
+        if emisor == "io":
+            valores["ultimos4"] = None  # sus correos no traen el número
+        Tarjetas(datos[0]).configurar(Configuracion(emisor, **valores), datetime.now(LIMA))
+
+    @app.post("/api/tarjetas/{emisor}/pagos", status_code=204)
+    def registrar_pago(datos: Datos, emisor: Emisor, entrada: PagoEntrada) -> None:
+        almacen, _ = datos
+        if not Tarjetas(almacen).existe(emisor):
+            raise HTTPException(404, "Esa tarjeta no está configurada")
+        almacen.agregar_pago(
+            PagoTarjeta(emisor, entrada.monto, entrada.moneda, _en_lima(entrada.fecha))
+        )
+
     return app
+
+
+def _en_lima(fecha: datetime) -> datetime:
+    return fecha.astimezone(LIMA) if fecha.tzinfo else fecha.replace(tzinfo=LIMA)
+
+
+def _tarjeta(r: Resumen) -> TarjetaSalida:
+    return TarjetaSalida(
+        **asdict(r.configuracion) | {
+            "deuda_centimos": r.deuda_centimos,
+            "disponible_centimos": r.disponible_centimos,
+            "ultimo": asdict(r.ultimo),
+            "en_curso": asdict(r.en_curso),
+            "compras_sin_convertir": r.compras_sin_convertir,
+        }
+    )
 
 
 def _buscar(almacen: Almacen, id_movimiento: int) -> MovimientoSalida:
