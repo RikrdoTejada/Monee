@@ -6,6 +6,7 @@ services:
     environment:
       MONEE_DESDE: ${MONEE_DESDE:?Define MONEE_DESDE en el archivo .env}
       MONEE_INTERVALO: ${MONEE_INTERVALO:-300}
+      MONEE_TITULAR: ${MONEE_TITULAR:-}
     volumes:
       - ./datos:/datos
       - ${MONEE_CARPETA_COPIAS:-./copias}:/copias

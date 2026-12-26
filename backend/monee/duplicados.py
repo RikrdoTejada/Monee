@@ -4,13 +4,11 @@ Un pago con Yape puede llegar hasta tres veces: en el correo de Yape, en el de B
 y en el reporte semanal. El reporte no trae número de operación.
 """
 
-import re
-import unicodedata
 from enum import Enum
 
 from .modelos import Movimiento
+from .nombres import sin_prefijo
 
-_PREFIJO = re.compile(r"^(?:PLIN\s*-|[A-Z0-9]{2,4}\s*\*)\s*")
 _LARGO_MINIMO = 4
 
 
@@ -44,6 +42,4 @@ def _mismo_nombre(a: str, b: str) -> bool:
 
 
 def _normalizar(nombre: str) -> str:
-    sin_tildes = unicodedata.normalize("NFKD", nombre.upper())
-    sin_tildes = "".join(c for c in sin_tildes if not unicodedata.combining(c))
-    return re.sub(r"[^A-Z0-9]", "", _PREFIJO.sub("", sin_tildes))
+    return sin_prefijo(nombre).replace(" ", "")
