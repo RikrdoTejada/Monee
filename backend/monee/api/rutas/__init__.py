@@ -1,5 +1,6 @@
 """Un módulo por grupo de operaciones."""
 
-from . import categorias, movimientos, presupuesto, resumen, tarjetas
+from . import categorias, movimientos, presupuesto, resumen, tarjetas, tendencias
 
-TODAS = [m.rutas for m in (categorias, movimientos, presupuesto, resumen, tarjetas)]
+_MODULOS = (categorias, movimientos, presupuesto, resumen, tarjetas, tendencias)
+TODAS = [m.rutas for m in _MODULOS]

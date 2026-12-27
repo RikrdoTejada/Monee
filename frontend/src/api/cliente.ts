@@ -1,5 +1,6 @@
 import type {
-  Categoria, Emisor, GastoNuevo, Mes, Movimiento, PagoNuevo, Pendiente, Presupuesto, PresupuestoNuevo, Resumen, Tarjeta, TarjetaNueva,
+  Categoria, Emisor, GastoNuevo, Mes, Movimiento, PagoNuevo, Pendiente, Presupuesto, PresupuestoNuevo,
+  Resumen, Tarjeta, TarjetaNueva, Tendencias,
 } from "./tipos";
 
 const enviar = (method: "POST" | "PUT", cuerpo: unknown): RequestInit => ({
@@ -17,6 +18,7 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
 export const api = {
   categorias: () => pedir<Categoria[]>("/categorias"),
   resumen: () => pedir<Resumen>("/resumen"),
+  tendencias: () => pedir<Tendencias>("/tendencias"),
   mes: (mes: string) => pedir<Mes>(`/movimientos?mes=${mes}`),
   presupuesto: (mes: string) => pedir<Presupuesto>(`/presupuesto?mes=${mes}`),
   guardarPresupuesto: (presupuesto: PresupuestoNuevo) =>

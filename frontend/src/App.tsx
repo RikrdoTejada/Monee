@@ -10,6 +10,7 @@ import { EditarPresupuesto, Presupuesto } from "@/pantallas/presupuesto/Presupue
 import { PorRevisar } from "@/pantallas/revisar/PorRevisar";
 import { EditarTarjeta, PagarTarjeta } from "@/pantallas/tarjetas/EditarTarjeta";
 import { Tarjetas } from "@/pantallas/tarjetas/Tarjetas";
+import { Tendencias } from "@/pantallas/tendencias/Tendencias";
 import { hoyEnLima } from "@/utiles/formato";
 import { usarDatos } from "@/utiles/usarDatos";
 
@@ -60,6 +61,14 @@ export function App() {
   if (pantalla === "agregar") return <Agregar categorias={categorias.valor} />;
   if (pantalla === "tarjetas") {
     return <Tarjetas navegacion={<Navegacion actual="tarjetas" pendientes={cantidad} />} />;
+  }
+  if (pantalla === "tendencias") {
+    return (
+      <Tendencias
+        categorias={categorias.valor}
+        navegacion={<Navegacion actual="tendencias" pendientes={cantidad} />}
+      />
+    );
   }
   if (pantalla === "tarjeta" && esEmisor(parte)) return <EditarTarjeta emisor={parte} />;
   if (pantalla === "pagar" && esEmisor(parte)) return <PagarTarjeta emisor={parte} />;

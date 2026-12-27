@@ -50,6 +50,29 @@ export interface Resumen {
   ultimos: MovimientoDelMes[];
 }
 
+export interface Gasto {
+  total_centimos: number;
+  categorias: Record<number, number>; // céntimos por id, sin lo que está por revisar
+}
+
+export interface Periodo {
+  desde: string;
+  hasta: string;
+  gasto: Gasto;
+  limite_centimos: number | null;
+  limites: Record<number, number>;
+}
+
+export interface Serie {
+  periodos: Periodo[]; // el último está en curso
+  antes: Gasto | null; // el periodo anterior, a esta misma altura
+}
+
+export interface Tendencias {
+  meses: Serie;
+  semanas: Serie;
+}
+
 export interface Presupuesto {
   mes: string;
   gastado_centimos: number;
