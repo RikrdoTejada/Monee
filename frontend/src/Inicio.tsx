@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { api, type Categoria, type MovimientoDelMes } from "./api";
+import { api, type Categoria, type Mes, type MovimientoDelMes } from "./api";
 import { Aviso } from "./Aviso";
 import { hoyEnLima, monto, nombreDia, nombreMes, original, sumarMeses, tono } from "./formato";
 import { GraficoDelMes } from "./GraficoDelMes";
@@ -26,6 +26,7 @@ export function Inicio({ mes, categorias, navegacion }: Props) {
         <div>
           <h1 className="rotulo">Gastado en {nombreMes(mes, hoy)}</h1>
           <div className="total">{valor ? monto(valor.total_centimos) : "–"}</div>
+          <a className="queda" href={`#presupuesto/${mes}`}>{valor ? restante(valor) : "Presupuesto"}</a>
         </div>
         <div className="meses">
           <button aria-label="Mes anterior" onClick={() => irA(sumarMeses(mes, -1))}>
@@ -67,6 +68,13 @@ export function Inicio({ mes, categorias, navegacion }: Props) {
       {navegacion}
     </div>
   );
+}
+
+function restante({ limite_centimos: limite, total_centimos: total }: Mes): string {
+  if (limite === null) return "Ver presupuesto";
+  return total > limite
+    ? `Te pasaste ${monto(total - limite)} de ${monto(limite)}`
+    : `Quedan ${monto(limite - total)} de ${monto(limite)}`;
 }
 
 /** Por día, del más reciente al más antiguo. Las cuotas de meses anteriores van al final. */

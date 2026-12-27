@@ -34,7 +34,21 @@ export interface MovimientoDelMes extends Movimiento {
 export interface Mes {
   mes: string;
   total_centimos: number;
+  limite_centimos: number | null; // null si no hay presupuesto general
   movimientos: MovimientoDelMes[];
+}
+
+export interface Presupuesto {
+  mes: string;
+  gastado_centimos: number;
+  limite_centimos: number | null;
+  por_revisar_centimos: number; // está en el total, pero en ninguna categoría
+  categorias: { categoria_id: number; gastado_centimos: number; limite_centimos: number | null }[];
+}
+
+export interface PresupuestoNuevo {
+  general_centimos: number | null;
+  categorias: Record<number, number>; // céntimos por id; las que faltan quedan sin límite
 }
 
 export interface Pendiente {
@@ -103,6 +117,9 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
 export const api = {
   categorias: () => pedir<Categoria[]>("/categorias"),
   mes: (mes: string) => pedir<Mes>(`/movimientos?mes=${mes}`),
+  presupuesto: (mes: string) => pedir<Presupuesto>(`/presupuesto?mes=${mes}`),
+  guardarPresupuesto: (presupuesto: PresupuestoNuevo) =>
+    pedir<void>("/presupuesto", enviar("PUT", presupuesto)),
   porRevisar: () => pedir<Pendiente[]>("/por-revisar"),
   /** `categoria` es null cuando el movimiento no cuenta como gasto. */
   clasificar: (id: number, categoria: number | null) =>

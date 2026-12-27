@@ -21,7 +21,7 @@ export function acumulado(mes: Mes, hoy: string): number[] {
 export function GraficoDelMes({ mes, hoy }: { mes: Mes; hoy: string }) {
   const dias = diasDelMes(mes.mes);
   const valores = acumulado(mes, hoy);
-  const maximo = Math.max(...valores, 1);
+  const maximo = Math.max(...valores, mes.limite_centimos ?? 0, 1);
   const x = (dia: number) => 6 + ((dia - 1) / (dias - 1)) * (ANCHO - 12);
   const y = (centimos: number) => BASE - (Math.max(centimos, 0) / maximo) * (BASE - TECHO);
   const ultimo = valores.length;
@@ -34,11 +34,15 @@ export function GraficoDelMes({ mes, hoy }: { mes: Mes; hoy: string }) {
         viewBox={`0 0 ${ANCHO} 104`}
       >
         <path className="eje" d={`M0 ${BASE}H${ANCHO}`} />
+        {mes.limite_centimos !== null && (
+          <path className="ritmo" d={`M${x(1)} ${y(mes.limite_centimos / dias)}L${x(dias)} ${y(mes.limite_centimos)}`} />
+        )}
         <polyline points={valores.map((v, i) => `${x(i + 1)},${y(v)}`).join(" ")} />
         <circle cx={x(ultimo)} cy={y(valores[ultimo - 1]!)} r="5" />
       </svg>
       <figcaption>
         <span>1 {mesCorto(mes.mes)}</span>
+        {mes.limite_centimos !== null && <span>- - ritmo del presupuesto</span>}
         <span>{dias} {mesCorto(mes.mes)}</span>
       </figcaption>
     </figure>

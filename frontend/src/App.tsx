@@ -8,6 +8,7 @@ import { Gasto } from "./Gasto";
 import { Inicio } from "./Inicio";
 import { Navegacion } from "./Navegacion";
 import { PorRevisar } from "./PorRevisar";
+import { EditarPresupuesto, Presupuesto } from "./Presupuesto";
 import { Tarjetas } from "./Tarjetas";
 import { usarDatos } from "./usarDatos";
 
@@ -46,6 +47,12 @@ export function App() {
       />
     );
   }
+  if (pantalla === "presupuesto") {
+    return (
+      <Presupuesto mes={parte || hoyEnLima().slice(0, 7)} categorias={categorias.valor} />
+    );
+  }
+  if (pantalla === "limites") return <EditarPresupuesto categorias={categorias.valor} />;
   if (pantalla === "agregar") return <Agregar categorias={categorias.valor} />;
   if (pantalla === "tarjetas") {
     return <Tarjetas navegacion={<Navegacion actual="tarjetas" pendientes={cantidad} />} />;
