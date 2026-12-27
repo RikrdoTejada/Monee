@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Movimiento, MovimientoDelMes, Pendiente, Resumen } from "./api";
 import { App } from "./App";
@@ -72,31 +72,53 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+/** Los controles de una tarjeta de Por revisar. Espera a que sea la que está a la vista. */
+async function tarjeta(nombre: string) {
+  const ficha = await screen.findByRole("article", { name: nombre });
+  await waitFor(() => expect(ficha.closest("li")!.hasAttribute("inert")).toBe(false));
+  return within(ficha);
+}
+
 test("clasificar un gasto pasa al siguiente, con su sugerencia", async () => {
   location.hash = "#revisar/1";
   render(<App />);
-  const guardar = await screen.findByRole("button", { name: "Guardar y seguir" });
+  const primera = await tarjeta("TIENDA UNO");
+  const guardar = screen.getByRole("button", { name: "Guardar y seguir" });
   expect(guardar).toHaveProperty("disabled", true); // falta elegir
-  fireEvent.click(screen.getByRole("button", { name: "Compras" }));
+  fireEvent.click(primera.getByRole("button", { name: "Compras" }));
   fireEvent.click(guardar);
 
-  await screen.findByRole("heading", { name: "Ana Eje*" });
+  const segunda = await tarjeta("Ana Eje*");
   expect(guardados).toEqual([["/api/movimientos/1/categoria", { categoria_id: 1 }]]);
-  expect(screen.getByRole("button", { name: "Restaurantes" }).ariaPressed).toBe("true");
+  expect(segunda.getByRole("button", { name: "Restaurantes" }).ariaPressed).toBe("true");
+  segunda.getByText("La última vez elegiste Restaurantes.");
 
+  await waitFor(() => expect(guardar).toHaveProperty("disabled", false));
   fireEvent.click(screen.getByRole("button", { name: "No cuenta" }));
   await screen.findByText("Todo está clasificado.");
   expect(guardados[1]).toEqual(["/api/movimientos/2/categoria", { categoria_id: null }]);
 });
 
+test("al guardar la última tarjeta se vuelve a la anterior", async () => {
+  location.hash = "#revisar/2";
+  render(<App />);
+  await tarjeta("Ana Eje*");
+  screen.getByText("2 de 2");
+  fireEvent.click(screen.getByRole("button", { name: "Guardar y seguir" }));
+  await tarjeta("TIENDA UNO");
+  expect(guardados).toEqual([["/api/movimientos/2/categoria", { categoria_id: 2 }]]);
+  screen.getByText("1 de 1");
+});
+
 test("si no se pudo guardar, avisa y conserva lo elegido", async () => {
   location.hash = "#revisar/1";
   render(<App />);
-  fireEvent.click(await screen.findByRole("button", { name: "Compras" }));
+  const ficha = await tarjeta("TIENDA UNO");
+  fireEvent.click(ficha.getByRole("button", { name: "Compras" }));
   falla = true;
   fireEvent.click(screen.getByRole("button", { name: "Guardar y seguir" }));
   await screen.findByText("No se pudo guardar. Inténtalo otra vez.");
-  expect(screen.getByRole("button", { name: "Compras" }).ariaPressed).toBe("true");
+  expect(ficha.getByRole("button", { name: "Compras" }).ariaPressed).toBe("true");
 });
 
 test("sin conexión se puede reintentar", async () => {
@@ -159,10 +181,11 @@ test("en el detalle se cambian las cuotas y la categoría", async () => {
 test("la descripción se guarda antes de clasificar", async () => {
   location.hash = "#revisar/1";
   render(<App />);
-  fireEvent.click(await screen.findByRole("button", { name: "Compras" }));
-  fireEvent.change(screen.getByLabelText("Descripción"), { target: { value: "regalo " } });
+  const ficha = await tarjeta("TIENDA UNO");
+  fireEvent.click(ficha.getByRole("button", { name: "Compras" }));
+  fireEvent.change(ficha.getByLabelText("Descripción"), { target: { value: "regalo " } });
   fireEvent.click(screen.getByRole("button", { name: "Guardar y seguir" }));
-  await screen.findByRole("heading", { name: "Ana Eje*" });
+  await tarjeta("Ana Eje*");
   expect(guardados).toEqual([
     ["/api/movimientos/1/descripcion", { texto: "regalo" }],
     ["/api/movimientos/1/categoria", { categoria_id: 1 }],
