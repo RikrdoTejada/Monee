@@ -7,7 +7,7 @@ from openpyxl import Workbook
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-from monee.correo import Correo
+from monee.lectores.correo import Correo
 
 BCP = "BCP Notificaciones <notificaciones@notificacionesbcp.com.pe>"
 IO = "iO Notificaciones <notificaciones@io.pe>"

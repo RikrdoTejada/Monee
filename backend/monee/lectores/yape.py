@@ -6,9 +6,10 @@ from zipfile import BadZipFile
 
 from openpyxl import load_workbook
 
-from ..correo import Correo
-from ..modelos import Lectura, Movimiento, Tipo
-from .valores import LIMA, FormatoDesconocido, leer_fecha, leer_monto, requerido
+from ..dominio.modelos import Lectura, Movimiento, Tipo
+from ..dominio.tiempo import LIMA
+from .correo import Correo
+from .valores import FormatoDesconocido, leer_fecha, leer_monto, requerido
 
 REMITENTE = "notificaciones@yape.pe"
 _COLUMNAS = ("Tipo de Transacción", "Origen", "Destino", "Monto", "Mensaje", "Fecha de operación")

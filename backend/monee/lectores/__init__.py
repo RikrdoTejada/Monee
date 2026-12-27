@@ -1,8 +1,8 @@
 """Un lector por fuente. Para sumar un banco, crea su módulo y agrégalo a `_LECTORES`."""
 
-from ..correo import Correo
-from ..modelos import Lectura
+from ..dominio.modelos import Lectura
 from . import bcp, tarjeta_io, yape
+from .correo import Correo
 from .valores import FormatoDesconocido
 
 _LECTORES = {modulo.REMITENTE: modulo.leer for modulo in (bcp, tarjeta_io, yape)}

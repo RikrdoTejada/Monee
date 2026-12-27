@@ -8,7 +8,7 @@ from pathlib import Path
 
 from google_auth_oauthlib.flow import InstalledAppFlow
 
-from .gmail import PERMISOS
+from .integraciones.gmail import PERMISOS
 
 
 def main(argumentos: list[str]) -> int:

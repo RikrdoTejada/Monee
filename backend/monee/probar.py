@@ -5,12 +5,12 @@ Uso: python -m monee.probar correo1.eml correo2.eml
 MONEE_CLAVE_IO abre los PDF de los estados de cuenta de iO.
 """
 
-import os
 import sys
 from pathlib import Path
 
-from .correo import Correo
+from . import entorno
 from .lectores import leer_correo
+from .lectores.correo import Correo
 
 
 def main(rutas: list[str]) -> int:
@@ -20,7 +20,7 @@ def main(rutas: list[str]) -> int:
     fallas = 0
     for ruta in rutas:
         correo = Correo.desde_bytes(Path(ruta).read_bytes())
-        lectura = leer_correo(correo, os.environ.get("MONEE_CLAVE_IO", ""))
+        lectura = leer_correo(correo, entorno.clave_io())
         print(f"\n{correo.asunto}")
         if lectura.error:
             fallas += 1
@@ -28,7 +28,8 @@ def main(rutas: list[str]) -> int:
         elif lectura.ignorado:
             print(f"  Ignorado: {lectura.ignorado}")
         for m in lectura.movimientos:
-            print(f"  {m.tipo:<10} {m.moneda} {m.monto:>9}  {m.fecha:%d/%m/%Y %H:%M}  {m.contraparte}")
+            monto = f"{m.moneda} {m.monto:>9}"
+            print(f"  {m.tipo:<10} {monto}  {m.fecha:%d/%m/%Y %H:%M}  {m.contraparte}")
         for aviso in lectura.tarjeta:
             print(f"  Tarjeta: {aviso}")
         if lectura.nota:

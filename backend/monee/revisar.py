@@ -1,26 +1,25 @@
-"""Clasifica desde la terminal los gastos por revisar, mientras llega la app.
+"""Clasifica desde la terminal los gastos por revisar.
 
 Uso: python -m monee.revisar
 
 Variables de entorno: MONEE_DATOS y MONEE_TITULAR, igual que el worker.
 """
 
-import os
 import sys
-from pathlib import Path
 
+from . import entorno
 from .almacen import Almacen
-from .clasificacion import Clasificador
+from .servicios.clasificacion import Clasificador
 
 
 def main() -> int:
-    ruta = Path(os.environ.get("MONEE_DATOS", "datos")) / "monee.db"
+    ruta = entorno.ruta_base()
     if not ruta.exists():
         print(f"No existe {ruta}. Ejecuta primero el worker.")
         return 2
     almacen = Almacen(ruta)
     try:
-        revisar(Clasificador(almacen, os.environ.get("MONEE_TITULAR", "")))
+        revisar(Clasificador(almacen, entorno.titular()))
     except (EOFError, KeyboardInterrupt):
         print()
     finally:

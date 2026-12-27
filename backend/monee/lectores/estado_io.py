@@ -14,8 +14,9 @@ from io import BytesIO
 from pypdf import PageObject, PdfReader
 from pypdf.errors import PyPdfError
 
-from ..modelos import Movimiento, Tipo
-from .valores import LIMA, MESES, FormatoDesconocido
+from ..dominio.modelos import Movimiento, Tipo
+from ..dominio.tiempo import LIMA, MESES
+from .valores import FormatoDesconocido
 
 _CICLO = re.compile(r"\d{2}/\d{2}/\d{4}\s+al\s+(\d{2}/\d{2}/\d{4})")
 _FILA = re.compile(r"(\d{2})-([A-Z]{3})\s+(.+?)\s+(-?[\d,]+\.\d{2})$")
@@ -69,7 +70,8 @@ def _secciones(lineas: list[tuple[str, float]], cierre: date) -> dict[str, list[
             limite = x + _HASTA_DOLARES
         elif fila := _FILA.match(texto):
             moneda = "PEN" if x < limite else "USD"
-            secciones[actual].append((_dia(fila[1], fila[2], cierre), fila[3], _monto(fila[4]), moneda))
+            dia = _dia(fila[1], fila[2], cierre)
+            secciones[actual].append((dia, fila[3], _monto(fila[4]), moneda))
         elif subtotal := _SUBTOTAL.match(texto):
             for moneda, esperado in zip(("PEN", "USD"), subtotal.groups(), strict=True):
                 if sum(f[2] for f in secciones[actual] if f[3] == moneda) != _monto(esperado):
