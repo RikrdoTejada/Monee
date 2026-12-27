@@ -1,5 +1,0 @@
-# Solo entra lo necesario: así nunca se copian credenciales ni datos a la imagen.
-*
-!pyproject.toml
-!monee
-**/__pycache__

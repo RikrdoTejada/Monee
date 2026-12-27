@@ -76,7 +76,8 @@ Necesitas Docker con Compose. En el servidor:
 
 ```bash
 git clone https://github.com/RikrdoTejada/Monee.git monee && cd monee
-cp .env.example .env    # ajusta MONEE_DESDE
+cp .env.example .env    # ajusta MONEE_DESDE, MONEE_TITULAR y MONEE_CLAVE_IO
+chmod 600 .env
 mkdir -p datos copias
 ```
 
@@ -91,6 +92,36 @@ docker compose logs -f
 ```
 
 Para actualizar: `git pull && docker compose up -d --build`.
+
+El worker lee los correos y `api` sirve la app en el puerto 8000, solo dentro del servidor.
+
+### Abrir Monee en el iPhone
+
+[Tailscale](https://tailscale.com) crea una red privada entre el servidor y el teléfono. Monee no
+pide contraseña: puede entrar cualquier equipo que tenga acceso a este servidor en tu red de
+Tailscale. No uses `tailscale funnel`, que lo publicaría en internet.
+
+1. Si el servidor es un contenedor LXC de Proxmox, dale acceso a `/dev/net/tun`: en Proxmox 8 o
+   posterior, **Resources > Add > Device Passthrough**, y reinícialo. Una máquina virtual no lo
+   necesita. Más detalles en la
+   [guía de Tailscale](https://tailscale.com/docs/features/containers/lxc/lxc-unprivileged).
+2. [Instala Tailscale](https://tailscale.com/download) en el servidor y en el iPhone, con la misma
+   cuenta. En el servidor, ejecuta `sudo tailscale up`.
+3. En la [página DNS](https://login.tailscale.com/admin/dns) de Tailscale, activa MagicDNS y HTTPS.
+   El nombre del servidor quedará en un registro público de certificados, así que usa uno que no
+   diga nada de ti. Eso no da acceso a Monee.
+4. En el servidor:
+
+```bash
+sudo tailscale serve --bg 8000
+tailscale serve status    # muestra la dirección https://….ts.net
+```
+
+5. Con Tailscale activo en el iPhone, abre esa dirección en Safari y elige
+   **Compartir > Agregar a pantalla de inicio**.
+
+La dirección sigue activa después de reiniciar el servidor. Para quitarla:
+`sudo tailscale serve reset`.
 
 ### Copias de seguridad
 
@@ -110,7 +141,7 @@ docker compose up -d
 ## Clasificar gastos
 
 Los comercios conocidos reciben su categoría solos. El resto queda por revisar, igual que los
-pagos a personas. Mientras llega la app, se clasifican desde la terminal:
+pagos a personas. Se clasifican en la app o desde la terminal:
 
 ```powershell
 $env:MONEE_TITULAR = "Tu Nombre Completo"
@@ -122,7 +153,7 @@ respuesta: en un comercio la aplica la próxima vez y en una persona la usa como
 
 ## API
 
-La app usará esta API. Para probarla en tu PC:
+La app usa esta API. Para probarla en tu PC:
 
 ```powershell
 cd backend
@@ -172,7 +203,7 @@ cambio, así que puede haber una pequeña diferencia con tu estado de cuenta.
 | `monee/copias.py` | Guarda la copia diaria de la base |
 | `monee/tarjetas.py` | Calcula línea disponible, cierres y pagos |
 | `monee/consultas.py` | Lista los movimientos de un mes y suma el total |
-| `monee/api.py` | API para la app |
+| `monee/api.py` | API para la app; en el servidor también entrega la app |
 | `monee/worker.py` | Repite la revisión cada cierto tiempo |
 | `monee/autorizar.py` | Obtiene el permiso de Gmail |
 | `monee/probar.py` | Muestra el resultado de leer un `.eml` |
