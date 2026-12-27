@@ -50,6 +50,12 @@ export interface Resumen {
   ultimos: MovimientoDelMes[];
 }
 
+export interface Regla {
+  texto: string;
+  exacta: boolean; // la aprendió de una respuesta y compara el nombre completo
+  categoria_id: number;
+}
+
 export interface Gasto {
   total_centimos: number;
   categorias: Record<number, number>; // céntimos por id, sin lo que está por revisar

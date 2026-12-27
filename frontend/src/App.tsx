@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, type Emisor } from "@/api";
 import { Aviso } from "@/componentes/Aviso";
 import { Navegacion } from "@/componentes/Navegacion";
+import { EditarCategoria, ListaCategorias } from "@/pantallas/categorias/Categorias";
 import { Agregar, Editar } from "@/pantallas/gastos/Agregar";
 import { Gasto } from "@/pantallas/gastos/Gasto";
 import { Historial } from "@/pantallas/historial/Historial";
@@ -55,6 +56,19 @@ export function App() {
   if (pantalla === "presupuesto") {
     return (
       <Presupuesto mes={parte || hoyEnLima().slice(0, 7)} categorias={categorias.valor} />
+    );
+  }
+  if (pantalla === "categorias") {
+    return <ListaCategorias categorias={categorias.valor} alCambiar={categorias.recargar} />;
+  }
+  if (pantalla === "categoria" && parte) {
+    return (
+      <EditarCategoria
+        key={parte}
+        id={Number(parte)}
+        categorias={categorias.valor}
+        alCambiar={() => Promise.all([categorias.recargar(), pendientes.recargar()])}
+      />
     );
   }
   if (pantalla === "limites") return <EditarPresupuesto categorias={categorias.valor} />;
