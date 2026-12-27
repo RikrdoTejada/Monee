@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { api, type Categoria, type Presupuesto as Datos } from "./api";
-import { Aviso } from "./Aviso";
-import { Barra } from "./Barra";
-import { diasDelMes, enCentimos, enSoles, hoyEnLima, leerMonto, monto, nombreMes } from "./formato";
-import { Campo, Formulario } from "./Formulario";
-import { usarDatos } from "./usarDatos";
+import { api, type Categoria, type Presupuesto as Datos } from "@/api";
+import { Aviso } from "@/componentes/Aviso";
+import { Barra } from "@/componentes/Barra";
+import { Campo, Formulario } from "@/componentes/Formulario";
+import { diasDelMes, enCentimos, enSoles, hoyEnLima, leerMonto, monto, nombreMes } from "@/utiles/formato";
+import { usarDatos } from "@/utiles/usarDatos";
 
 interface Props {
   mes: string;

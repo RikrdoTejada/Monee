@@ -1,5 +1,5 @@
-import type { MovimientoDelMes } from "./api";
-import { cuando, monto, original, tono } from "./formato";
+import type { MovimientoDelMes } from "@/api";
+import { cuando, monto, original, tono } from "@/utiles/formato";
 
 interface Props {
   m: MovimientoDelMes;

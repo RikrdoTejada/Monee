@@ -1,11 +1,11 @@
 import { type FormEvent, useState } from "react";
-import { api, type Categoria, type GastoNuevo, type Movimiento } from "./api";
-import { Aviso } from "./Aviso";
-import { Barra, volver } from "./Barra";
-import { LARGO_DESCRIPCION } from "./Descripcion";
-import { horaEnLima, hoyEnLima, leerMonto } from "./formato";
-import { Opciones } from "./Opciones";
-import { usarDatos } from "./usarDatos";
+import { api, type Categoria, type GastoNuevo, type Movimiento } from "@/api";
+import { Aviso } from "@/componentes/Aviso";
+import { Barra, volver } from "@/componentes/Barra";
+import { LARGO_DESCRIPCION } from "@/componentes/Descripcion";
+import { Opciones } from "@/componentes/Opciones";
+import { horaEnLima, hoyEnLima, leerMonto } from "@/utiles/formato";
+import { usarDatos } from "@/utiles/usarDatos";
 
 const MEDIOS = ["BBVA", "Efectivo", "Otro"];
 

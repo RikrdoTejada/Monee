@@ -1,10 +1,10 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { api, type Categoria, type Pendiente } from "./api";
-import { masCentrada } from "./Carrusel";
-import { LARGO_DESCRIPCION } from "./Descripcion";
-import { cuando, hoyEnLima, medio, monto, original } from "./formato";
-import { Icono } from "./Icono";
-import { Opciones } from "./Opciones";
+import { api, type Categoria, type Pendiente } from "@/api";
+import { masCentrada } from "@/componentes/Carrusel";
+import { LARGO_DESCRIPCION } from "@/componentes/Descripcion";
+import { Icono } from "@/componentes/Icono";
+import { Opciones } from "@/componentes/Opciones";
+import { cuando, hoyEnLima, medio, monto, original } from "@/utiles/formato";
 
 interface Props {
   categorias: Categoria[];

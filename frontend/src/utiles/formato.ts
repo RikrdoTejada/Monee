@@ -1,4 +1,4 @@
-import type { Movimiento } from "./api";
+import type { Movimiento } from "@/api";
 
 // Las fechas de la API ya vienen en hora de Lima. Se trabaja con su texto (AAAA-MM-DD) para que
 // el día no cambie si el teléfono está en otra zona horaria.

@@ -1,0 +1,8 @@
+.opciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.opcion { min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--elegido); font-size: 15px; font-weight: 500; }
+.opcion[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); font-weight: 600; }
+.acciones { display: flex; gap: 10px; }
+.primario, .secundario { min-height: 52px; padding: 0 18px; border-radius: 26px; font-size: 16px; font-weight: 700; }
+.primario { flex: 2; border: 0; background: var(--acento); color: var(--sobre-acento); }
+.secundario { flex: 1; border: 2px solid var(--acento); background: none; color: var(--acento); }
+.error { font-size: 14px; color: var(--atencion); }

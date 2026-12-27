@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
-import { Agregar, Editar } from "./Agregar";
-import { api, type Emisor } from "./api";
-import { Aviso } from "./Aviso";
-import { EditarTarjeta, PagarTarjeta } from "./EditarTarjeta";
-import { hoyEnLima } from "./formato";
-import { Gasto } from "./Gasto";
-import { Historial } from "./Historial";
-import { Inicio } from "./Inicio";
-import { Navegacion } from "./Navegacion";
-import { PorRevisar } from "./PorRevisar";
-import { EditarPresupuesto, Presupuesto } from "./Presupuesto";
-import { Tarjetas } from "./Tarjetas";
-import { usarDatos } from "./usarDatos";
+import { api, type Emisor } from "@/api";
+import { Aviso } from "@/componentes/Aviso";
+import { Navegacion } from "@/componentes/Navegacion";
+import { Agregar, Editar } from "@/pantallas/gastos/Agregar";
+import { Gasto } from "@/pantallas/gastos/Gasto";
+import { Historial } from "@/pantallas/historial/Historial";
+import { Inicio } from "@/pantallas/inicio/Inicio";
+import { EditarPresupuesto, Presupuesto } from "@/pantallas/presupuesto/Presupuesto";
+import { PorRevisar } from "@/pantallas/revisar/PorRevisar";
+import { EditarTarjeta, PagarTarjeta } from "@/pantallas/tarjetas/EditarTarjeta";
+import { Tarjetas } from "@/pantallas/tarjetas/Tarjetas";
+import { hoyEnLima } from "@/utiles/formato";
+import { usarDatos } from "@/utiles/usarDatos";
 
 /** La pantalla vive en la dirección (#historial/2026-12, #revisar/12) para que "atrás" funcione. */
 function usarRuta(): string[] {

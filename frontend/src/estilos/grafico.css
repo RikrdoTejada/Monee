@@ -1,0 +1,7 @@
+.grafico { padding: 0 20px; }
+.grafico svg { display: block; width: 100%; fill: none; }
+.grafico .eje { stroke: var(--linea); }
+.grafico .ritmo { stroke: var(--apagado); stroke-width: 1.5; stroke-dasharray: 4 5; }
+.grafico polyline { stroke: var(--acento); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.grafico circle { fill: var(--acento); }
+.grafico figcaption { display: flex; justify-content: space-between; font-size: 12px; color: var(--apagado); }

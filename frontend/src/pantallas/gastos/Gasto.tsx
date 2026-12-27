@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { api, type Categoria, type Movimiento } from "./api";
-import { Aviso } from "./Aviso";
-import { Barra, volver } from "./Barra";
-import { Descripcion } from "./Descripcion";
-import { cuando, hoyEnLima, medio, monto, original, tono } from "./formato";
-import { Opciones } from "./Opciones";
-import { usarDatos } from "./usarDatos";
+import { api, type Categoria, type Movimiento } from "@/api";
+import { Aviso } from "@/componentes/Aviso";
+import { Barra, volver } from "@/componentes/Barra";
+import { Descripcion } from "@/componentes/Descripcion";
+import { Opciones } from "@/componentes/Opciones";
+import { cuando, hoyEnLima, medio, monto, original, tono } from "@/utiles/formato";
+import { usarDatos } from "@/utiles/usarDatos";
 
 interface Props {
   id: number;

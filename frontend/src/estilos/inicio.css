@@ -1,0 +1,59 @@
+.saludo { padding: calc(env(safe-area-inset-top) + 20px) 20px 16px; }
+.saludo h1 { font-size: 28px; font-weight: 800; line-height: 1.2; letter-spacing: -0.8px; }
+.saludo p { margin-top: 3px; font-size: 16px; font-weight: 600; color: var(--acento); }
+
+.lamina {
+  flex: none; display: flex; flex-direction: column; width: min(310px, 82%); min-height: 372px; padding: 20px;
+  border-radius: 28px; font-size: 15px; scroll-snap-align: start;
+}
+.lamina a:not(.pildora) { color: inherit; }
+.lamina h2 { font-size: 17px; }
+.lamina h2::first-letter { text-transform: uppercase; }
+.lamina .nombre { flex: 1; min-width: 0; }
+.cifra { overflow: hidden; font-size: 50px; font-weight: 800; line-height: 1.15; letter-spacing: -2.2px; text-overflow: ellipsis; white-space: nowrap; }
+.abajo { margin-top: auto; }
+.titulo-lamina { display: flex; justify-content: space-between; align-items: center; margin: -11px 0 4px; }
+.titulo-lamina a { display: grid; place-items: center; min-height: 44px; font-weight: 600; }
+
+.del-mes { background: #1f5c43; color: #fff; }
+.del-mes .suave { font-size: 14px; color: #cfe5d9; }
+.extremos { display: flex; justify-content: space-between; }
+.extremos > :last-child { text-align: right; }
+.extremos .suave, .extremos strong { display: block; }
+.extremos strong { font-size: 24px; }
+.avance { margin: 12px 0 6px; height: 14px; border-radius: 7px; overflow: hidden; background: #3d7a60; }
+.avance div { height: 100%; border-radius: 7px; background: #ffd24a; }
+.pildora {
+  display: grid; place-items: center; min-height: 46px; margin-top: 14px; border-radius: 23px;
+  background: var(--elegido); color: var(--acento); font-size: 16px; font-weight: 700; text-decoration: none;
+}
+.lamina .pildora { background: #fff; }
+
+.de-hoy { background: #ffd24a; color: #2b2100; }
+.de-hoy svg { display: block; width: 100%; }
+.de-hoy rect { fill: #c99300; }
+.de-hoy .hoy rect { fill: #2b2100; }
+.de-hoy text { fill: #2b2100; font-size: 13px; font-weight: 600; text-anchor: middle; }
+.de-hoy dl { margin-top: 10px; }
+.de-hoy dl div { display: flex; justify-content: space-between; gap: 14px; margin-top: 6px; }
+.de-hoy dt { white-space: nowrap; }
+.de-hoy dd { display: flex; gap: 8px; min-width: 0; font-weight: 700; white-space: nowrap; }
+.de-hoy dd span { overflow: hidden; text-overflow: ellipsis; }
+
+.medios { background: #bfe0fb; color: #06263f; }
+.medios .cifra { font-size: 38px; }
+.medios li { margin-top: 14px; font-weight: 600; }
+.barra-medio { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.barra-medio > span { flex: 1; }
+.barra-medio i { display: block; height: 18px; border-radius: 9px; background: #0f4c81; }
+.medios li:nth-child(2) i { background: #2f79b5; }
+.medios li:nth-child(3) i { background: #5b9bd1; }
+
+.comercios { background: #ffbfa9; color: #3d1005; }
+.comercios li { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.comercios li + li { border-top: 1px solid #f09a80; }
+.comercios strong { min-width: 30px; font-size: 26px; font-weight: 800; }
+
+.hoja { margin: 0 12px; padding: 16px; border-radius: 24px; background: var(--superficie); }
+.hoja h2 { font-size: 17px; }
+.hoja li + li { border-top: 1px solid var(--linea); }

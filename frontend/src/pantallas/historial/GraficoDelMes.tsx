@@ -1,5 +1,5 @@
-import type { Mes } from "./api";
-import { diasDelMes, mesCorto, monto } from "./formato";
+import type { Mes } from "@/api";
+import { diasDelMes, mesCorto, monto } from "@/utiles/formato";
 
 const ANCHO = 350;
 const BASE = 98;

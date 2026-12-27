@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
+import type { Movimiento } from "@/api";
+import { base } from "@/pruebas/servidor";
 import {
-  cuando, diasDelMes, horaEnLima, hoyEnLima, leerMonto, monto, nombreDia, nombreMes, sumarMeses,
+  cuando, diasDelMes, horaEnLima, hoyEnLima, leerMonto, monto, nombreDia, nombreMes, saludo, sumarMeses, tono,
 } from "./formato";
 
 const HOY = "2026-12-26";
@@ -36,4 +38,21 @@ test("días", () => {
   expect(cuando("2026-12-25T19:05:00-05:00", HOY)).toBe("ayer, 19:05");
   expect(cuando("2026-12-24T10:16:00-05:00", HOY)).toBe("24 dic, 10:16");
   expect(cuando("2026-12-24T00:00:00-05:00", HOY)).toBe("24 dic"); // sin hora conocida
+});
+
+test("el color del monto depende de si entra, sale o no cuenta", () => {
+  const colores = ([
+    { tipo: "ingreso", estado: "no_cuenta" },
+    { estado: "por_revisar" },
+    { estado: "clasificado" },
+    { estado: "no_cuenta" },
+    { tipo: "devolucion", estado: "clasificado" },
+  ] as Partial<Movimiento>[]).map((cambios) => tono({ ...base, ...cambios }));
+  expect(colores).toEqual(["entra", "sale", "sale", "apagado", "entra"]);
+});
+
+test("el saludo depende de la hora", () => {
+  expect(["04:59", "05:00", "11:59", "12:00", "18:59", "19:00"].map(saludo)).toEqual([
+    "Buenas noches", "Buenos días", "Buenos días", "Buenas tardes", "Buenas tardes", "Buenas noches",
+  ]);
 });

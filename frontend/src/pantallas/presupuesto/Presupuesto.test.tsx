@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Presupuesto as Datos } from "./api";
-import { hoyEnLima } from "./formato";
+import type { Presupuesto as Datos } from "@/api";
+import { hoyEnLima } from "@/utiles/formato";
 import { EditarPresupuesto, Presupuesto } from "./Presupuesto";
 
 const mes = hoyEnLima().slice(0, 7);

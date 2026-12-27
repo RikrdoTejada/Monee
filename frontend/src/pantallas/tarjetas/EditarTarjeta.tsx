@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { api, type Emisor, type Tarjeta } from "./api";
-import { Aviso } from "./Aviso";
-import { enCentimos, enSoles, horaEnLima, hoyEnLima, leerMonto } from "./formato";
-import { Campo, Formulario } from "./Formulario";
-import { usarDatos } from "./usarDatos";
+import { api, type Emisor, type Tarjeta } from "@/api";
+import { Aviso } from "@/componentes/Aviso";
+import { Campo, Formulario } from "@/componentes/Formulario";
+import { enCentimos, enSoles, horaEnLima, hoyEnLima, leerMonto } from "@/utiles/formato";
+import { usarDatos } from "@/utiles/usarDatos";
 
 const NOMBRES = { bcp: "BCP Clásica", io: "iO" };
 

@@ -1,0 +1,24 @@
+/* Por revisar: una ficha por gasto. */
+.cabecera .resumen { align-self: center; white-space: nowrap; }
+.mazo { flex: 1; min-height: 0; margin: 0; padding-bottom: 4px; }
+.mazo.quieto { overflow-x: hidden; }
+.ficha {
+  flex: none; width: 86%; overflow-y: auto; border-radius: 32px; font-size: 15px; line-height: 1.35;
+  scroll-snap-align: center; scroll-snap-stop: always; scrollbar-width: none;
+}
+.ficha article { display: flex; flex-direction: column; min-height: 100%; padding: 16px 20px; }
+.ficha h2 { overflow: hidden; flex: none; font-size: 21px; text-overflow: ellipsis; white-space: nowrap; }
+.ficha .cifra { flex: none; margin: 1px 0 3px; font-size: 44px; }
+.ficha .opciones { padding-top: 14px; }
+.ficha .opcion { background: var(--clara); font-weight: 600; }
+.ficha .opcion[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
+.ficha .descripcion-nueva { width: 100%; margin-top: 10px; border-color: var(--tinta); background: var(--clara); color: inherit; }
+.ficha .descripcion-nueva::placeholder { color: inherit; opacity: 0.8; }
+.ficha :focus-visible { outline-color: var(--tinta); }
+.ficha { background: var(--papel); color: var(--tinta); }
+.amarilla { --papel: #ffd24a; --tinta: #2b2100; --clara: #ffe594; }
+.azul { --papel: #bfe0fb; --tinta: #06263f; --clara: #dceefd; }
+.coral { --papel: #ffbfa9; --tinta: #3d1005; --clara: #ffd9cb; }
+.verde { --papel: #cfe8c9; --tinta: #12300c; --clara: #e4f3e0; }
+.responder { padding: 10px 20px; }
+.pantalla > .error { padding: 8px 20px 0; }

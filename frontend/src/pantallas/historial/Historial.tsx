@@ -1,11 +1,11 @@
-import { api, type Categoria, type Mes, type MovimientoDelMes } from "./api";
-import { Aviso } from "./Aviso";
-import { Barra } from "./Barra";
-import { Fila } from "./Fila";
-import { hoyEnLima, monto, nombreDia, nombreMes, sumarMeses } from "./formato";
+import { api, type Categoria, type Mes, type MovimientoDelMes } from "@/api";
+import { Aviso } from "@/componentes/Aviso";
+import { Barra } from "@/componentes/Barra";
+import { Fila } from "@/componentes/Fila";
+import { Icono } from "@/componentes/Icono";
+import { hoyEnLima, monto, nombreDia, nombreMes, sumarMeses } from "@/utiles/formato";
+import { usarDatos } from "@/utiles/usarDatos";
 import { GraficoDelMes } from "./GraficoDelMes";
-import { Icono } from "./Icono";
-import { usarDatos } from "./usarDatos";
 
 interface Props {
   mes: string;

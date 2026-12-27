@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { api, type Cobro, type Emisor, type Tarjeta } from "./api";
-import { Aviso } from "./Aviso";
-import { diaCorto, hoyEnLima, monto, tono } from "./formato";
-import { usarDatos } from "./usarDatos";
+import { api, type Cobro, type Emisor, type Tarjeta } from "@/api";
+import { Aviso } from "@/componentes/Aviso";
+import { diaCorto, hoyEnLima, monto, tono } from "@/utiles/formato";
+import { usarDatos } from "@/utiles/usarDatos";
 
 const EMISORES: [Emisor, string][] = [["bcp", "BCP"], ["io", "iO"]];
 

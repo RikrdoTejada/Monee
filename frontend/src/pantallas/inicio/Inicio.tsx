@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
-import { api, type Categoria, type Resumen } from "./api";
-import { Aviso } from "./Aviso";
-import { Carrusel } from "./Carrusel";
-import { Fila, montoDe } from "./Fila";
+import { api, type Categoria, type Resumen } from "@/api";
+import { Aviso } from "@/componentes/Aviso";
+import { Carrusel } from "@/componentes/Carrusel";
+import { Fila, montoDe } from "@/componentes/Fila";
 import {
   diasDelMes, horaEnLima, hoyEnLima, inicialDia, medio, monto, nombreMes, saludo,
-} from "./formato";
+} from "@/utiles/formato";
+import { usarDatos } from "@/utiles/usarDatos";
 import { usarFrase } from "./frases";
-import { usarDatos } from "./usarDatos";
 
 interface Props {
   categorias: Categoria[];
