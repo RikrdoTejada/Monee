@@ -1,0 +1,12 @@
+.tarjeta { margin-bottom: 12px; padding: 8px 18px 10px; border-radius: 24px; background: var(--elevado); }
+.titulo-tarjeta { display: flex; justify-content: space-between; align-items: center; }
+.titulo-tarjeta h2 { font-size: 17px; }
+.titulo-tarjeta small { font-size: 14px; font-weight: 400; color: var(--apagado); }
+.titulo-tarjeta a { display: grid; place-items: center; min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: none; }
+.disponible { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; font: 800 28px "Onest", sans-serif; letter-spacing: -0.8px; }
+.disponible .nota { font: 400 14px "Onest", sans-serif; letter-spacing: 0; }
+.uso { margin: 9px 0 11px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--linea); }
+.uso div { height: 100%; background: var(--acento); }
+.cobro { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--borde); }
+.nombre.pendiente { color: var(--atencion); }
+.pagar, .configurar { min-height: 44px; margin: 4px 0 8px; font-size: 15px; }

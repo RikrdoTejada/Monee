@@ -1,5 +1,5 @@
-from ..correo import Correo
-from ..modelos import EstadoCuenta, Lectura, Movimiento, PagoTarjeta, Tipo
+from ..dominio.modelos import EstadoCuenta, Lectura, Movimiento, PagoTarjeta, Tipo
+from .correo import Correo
 from .estado_io import leer_compras
 from .valores import FormatoDesconocido, leer_dia, leer_fecha, leer_monto, requerido
 

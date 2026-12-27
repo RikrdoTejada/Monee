@@ -22,36 +22,37 @@ from pathlib import Path
 from google.auth.exceptions import GoogleAuthError, RefreshError
 from requests import RequestException
 
+from . import entorno
 from .almacen import Almacen
-from .cambio import Bcrp, ErrorCambio, actualizar_cambio
-from .clasificacion import Clasificador
-from .copias import copiar_si_toca
-from .gmail import ErrorGmail, Gmail
-from .lectores.valores import LIMA
-from .sincronizar import sincronizar
+from .almacen.copias import copiar_si_toca
+from .dominio.tiempo import LIMA
+from .integraciones.bcrp import Bcrp, ErrorCambio
+from .integraciones.gmail import ErrorGmail, Gmail
+from .servicios.cambio import actualizar_cambio
+from .servicios.clasificacion import Clasificador
+from .servicios.sincronizar import sincronizar
 
 registro = logging.getLogger("monee")
 
 
 def main(argumentos: list[str]) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    datos = Path(os.environ.get("MONEE_DATOS", "datos"))
     try:
         inicio = datetime.strptime(os.environ["MONEE_DESDE"], "%Y-%m-%d").replace(tzinfo=LIMA)
         intervalo = int(os.environ.get("MONEE_INTERVALO", "300"))
-        gmail = Gmail.desde_token(datos / "token.json")
+        gmail = Gmail.desde_token(entorno.carpeta_datos() / "token.json")
     except (KeyError, ValueError, OSError) as error:
         registro.error("Configuración incompleta: %r", error)
         return 2
 
-    almacen = Almacen(datos / "monee.db", os.environ.get("MONEE_CLAVE_IO", ""))
+    almacen = Almacen(entorno.ruta_base(), entorno.clave_io())
     almacen.empezar_en(inicio.date())
     if releidos := almacen.releer_pendientes():  # quizá esta versión entiende más correos
         registro.info("Correos pendientes leídos de nuevo: %s", dict(releidos))
     avisados: set[str] = set()
     bcrp = Bcrp()
     copias = os.environ.get("MONEE_COPIAS")
-    clasificador = Clasificador(almacen, os.environ.get("MONEE_TITULAR", ""))
+    clasificador = Clasificador(almacen, entorno.titular())
     while True:
         gmail_bien = _revisar(gmail, almacen, inicio)
         for motivo in set(almacen.pdf_sin_leer()) - avisados:

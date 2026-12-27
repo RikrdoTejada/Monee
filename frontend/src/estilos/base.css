@@ -1,0 +1,26 @@
+:root {
+  --fondo: #f3f6f2;
+  --superficie: #fff;
+  --elevado: #fff;
+  --control: #edf2ec;
+  --elegido: #e2ece5;
+  --linea: #dfe6e1;
+  --borde: #c3cec7;
+  --texto: #14201a;
+  --apagado: #55625b;
+  --acento: #1f5c43;
+  --sobre-acento: #fff;
+  --atencion: #8a4300;
+  --entra: #17694a;
+  --sale: #b3261e;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font-family: "Onest", sans-serif; font-variant-numeric: tabular-nums; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: var(--acento); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }

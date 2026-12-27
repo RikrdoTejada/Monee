@@ -1,0 +1,13 @@
+/* El orden importa: lo de cada pantalla va después de lo compartido. */
+@import "./base.css";
+@import "./estructura.css";
+@import "./grafico.css";
+@import "./listas.css";
+@import "./controles.css";
+@import "./navegacion.css";
+@import "./formularios.css";
+@import "./tarjetas.css";
+@import "./presupuesto.css";
+@import "./carrusel.css";
+@import "./inicio.css";
+@import "./revisar.css";

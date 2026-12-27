@@ -1,0 +1,26 @@
+.navegacion {
+  position: relative; display: flex; padding: 8px 8px calc(env(safe-area-inset-bottom) + 6px);
+  border-top: 1px solid var(--linea); background: var(--superficie);
+}
+.navegacion a:not(.flotante) {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 48px; color: var(--apagado); font-size: 11px; font-weight: 500; text-decoration: none;
+}
+.navegacion a[aria-current] { color: var(--acento); font-weight: 700; }
+.icono { position: relative; display: flex; }
+.globo {
+  position: absolute; top: -5px; left: 14px; display: grid; place-items: center; min-width: 17px; height: 17px;
+  padding: 0 4px; border-radius: 9px; background: var(--atencion); color: var(--fondo); font-size: 11px; font-weight: 700;
+}
+
+.aviso { padding: 48px 20px; text-align: center; color: var(--apagado); }
+.aviso .secundario { margin-top: 16px; color: var(--texto); }
+
+/* Agregar un gasto: sobre la navegación, a la derecha. */
+.flotante {
+  position: absolute; right: 16px; bottom: calc(100% + 16px); display: grid; place-items: center;
+  width: 60px; height: 60px; border-radius: 30px; background: var(--acento); color: var(--sobre-acento);
+  box-shadow: 0 6px 18px #14201a4d;
+}
+.flotante svg { width: 28px; height: 28px; stroke-width: 2.4; }
+.contenido:has(+ .navegacion)::after { content: ""; display: block; height: 88px; } /* que no tape lo último */

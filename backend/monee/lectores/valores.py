@@ -3,14 +3,10 @@
 import re
 from datetime import date, datetime
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
-LIMA = ZoneInfo("America/Lima")
+from ..dominio.tiempo import LIMA, MESES
+
 _MONEDAS = {"S/": "PEN", "$": "USD", "US$": "USD"}
-MESES = {
-    "ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6, "jul": 7,
-    "ago": 8, "set": 9, "sep": 9, "oct": 10, "nov": 11, "dic": 12,
-}
 _MONTO = re.compile(r"(S/|US\$|\$)\s*(\d[\d,]*(?:\.\d+)?)")
 _FECHA = re.compile(
     r"(\d{1,2})\s+(?:de\s+)?([a-z]{3})[a-z]*\.?\s+(?:del?\s+)?(\d{4})"

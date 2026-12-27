@@ -19,10 +19,25 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["httpx>=0.28", "pytest>=8"]
+dev = ["httpx>=0.28", "pytest>=8", "ruff>=0.16"]
 
 [tool.setuptools.packages.find]
 include = ["monee*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]  # los datos de ejemplo se leen mejor en una línea
+
+[tool.ruff.lint.isort]
+known-first-party = ["monee", "ayudas", "ejemplos"]

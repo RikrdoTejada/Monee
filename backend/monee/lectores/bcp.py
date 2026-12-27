@@ -1,5 +1,5 @@
-from ..correo import Correo
-from ..modelos import Lectura, Movimiento, Tipo
+from ..dominio.modelos import Lectura, Movimiento, Tipo
+from .correo import Correo
 from .valores import leer_fecha, leer_monto, requerido
 
 REMITENTE = "notificaciones@notificacionesbcp.com.pe"

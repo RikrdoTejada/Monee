@@ -1,0 +1,14 @@
+/* La cabecera y la navegación quedan fijas; solo se desplaza el contenido. */
+.pantalla { display: flex; flex-direction: column; height: 100dvh; max-width: 480px; margin: 0 auto; }
+.contenido { flex: 1; min-height: 0; overflow-y: auto; }
+
+.cabecera {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 16px) 20px 10px;
+}
+.cabecera h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.8px; }
+.cabecera .rotulo { font-size: 15px; font-weight: 500; color: var(--apagado); }
+.total { font: 800 40px/1.2 "Onest", sans-serif; letter-spacing: -1.6px; }
+.resumen { font: 500 15px "Onest", sans-serif; color: var(--apagado); }
+.meses { display: flex; margin-right: -10px; }
+.meses button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--acento); }
