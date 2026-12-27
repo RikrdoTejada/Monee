@@ -28,6 +28,7 @@ from .clasificacion import Clasificador
 from .lectores.valores import LIMA
 from .modelos import Movimiento, PagoTarjeta, Tipo
 from .nombres import es_persona
+from .presupuesto import Limites, Presupuesto, gasto_por_categoria
 from .tarjetas import Configuracion, Resumen, Tarjetas
 
 Mes = Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", examples=["2026-12"])]
@@ -69,7 +70,32 @@ class MovimientoDelMes(MovimientoSalida):
 class MesSalida(BaseModel):
     mes: str
     total_centimos: int
+    limite_centimos: int | None = Field(description="Null si no hay presupuesto general")
     movimientos: list[MovimientoDelMes]
+
+
+class CategoriaDelMes(BaseModel):
+    categoria_id: int
+    gastado_centimos: int
+    limite_centimos: int | None
+
+
+class PresupuestoSalida(BaseModel):
+    mes: str
+    gastado_centimos: int
+    limite_centimos: int | None
+    por_revisar_centimos: int = Field(description="Está en el total, pero en ninguna categoría")
+    categorias: list[CategoriaDelMes]
+
+
+Limite = Annotated[int, Field(gt=0, le=1_000_000_000)]
+
+
+class PresupuestoEntrada(BaseModel):
+    """Los límites rigen desde el mes en curso. Los que faltan se quitan."""
+
+    general_centimos: Limite | None
+    categorias: dict[int, Limite] = Field(description="Céntimos por id de categoría")
 
 
 class PendienteSalida(BaseModel):
@@ -181,7 +207,38 @@ def crear_app(ruta: Path, titular: str = "", carpeta_app: str = "") -> FastAPI:
         return MesSalida(
             mes=mes,
             total_centimos=sum(m["suma_centimos"] for m in filas),
+            limite_centimos=Presupuesto(almacen).limites(mes).general,
             movimientos=[MovimientoDelMes(**m) for m in filas],
+        )
+
+    @app.get("/api/presupuesto")
+    def presupuesto(datos: Datos, mes: Mes) -> PresupuestoSalida:
+        almacen, clasificador = datos
+        gastado = gasto_por_categoria(consultas.movimientos_del_mes(almacen.conexion, mes))
+        limites = Presupuesto(almacen).limites(mes)
+        return PresupuestoSalida(
+            mes=mes,
+            gastado_centimos=gastado.total(),
+            limite_centimos=limites.general,
+            por_revisar_centimos=gastado[None],
+            categorias=[
+                CategoriaDelMes(
+                    categoria_id=c["id"],
+                    gastado_centimos=gastado[c["id"]],
+                    limite_centimos=limites.por_categoria.get(c["id"]),
+                )
+                for c in clasificador.categorias()
+            ],
+        )
+
+    @app.put("/api/presupuesto", status_code=204)
+    def guardar_presupuesto(datos: Datos, entrada: PresupuestoEntrada) -> None:
+        almacen, clasificador = datos
+        for id_categoria in entrada.categorias:
+            _exigir_categoria(clasificador, id_categoria)
+        Presupuesto(almacen).guardar(
+            Limites(entrada.general_centimos, entrada.categorias),
+            datetime.now(LIMA).strftime("%Y-%m"),
         )
 
     @app.get("/api/movimientos/{id_movimiento}")

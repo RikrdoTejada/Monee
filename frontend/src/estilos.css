@@ -44,6 +44,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .grafico { padding: 0 20px; }
 .grafico svg { display: block; width: 100%; fill: none; }
 .grafico .eje { stroke: var(--linea); }
+.grafico .ritmo { stroke: var(--apagado); stroke-width: 1.5; stroke-dasharray: 4 5; }
 .grafico polyline { stroke: var(--acento); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .grafico circle { fill: var(--acento); }
 .grafico figcaption { display: flex; justify-content: space-between; font-size: 12px; color: var(--apagado); }
@@ -161,3 +162,16 @@ a.secundario { display: grid; place-items: center; color: var(--texto); text-dec
 .nombre.pendiente { color: var(--atencion); }
 .pagar, .configurar { min-height: 44px; margin: 4px 0 8px; font-size: 15px; }
 .en-cuotas { margin-top: 8px; }
+
+.queda { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -10px; font-size: 15px; font-weight: 600; text-decoration: none; }
+.accion { display: grid; place-items: center; justify-self: end; min-height: 44px; font-size: 16px; font-weight: 600; text-decoration: none; }
+.margen p.rotulo { margin: 6px 0 0; }
+.pasado { color: var(--atencion); }
+.limites { margin-top: 10px; }
+.limite { padding: 11px 0 1px; border-bottom: 1px solid var(--linea); }
+.limite.linea { padding: 11px 0; }
+.linea { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.linea .nota { white-space: nowrap; }
+.uso.cerca div { background: var(--atencion); }
+.campos-limite .campo span { flex: 1; width: auto; }
+.campos-limite .campo input { flex: none; width: 110px; font-family: var(--cifras); text-align: right; }

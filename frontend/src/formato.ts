@@ -23,6 +23,10 @@ export function leerMonto(escrito: string): string | null {
   return /^\d{1,7}(\.\d{1,2})?$/.test(texto) && Number(texto) > 0 ? texto : null;
 }
 
+/** Para editar un monto: "38.50", sin separador de miles. */
+export const enSoles = (centimos: number) => (centimos / 100).toFixed(2);
+export const enCentimos = (soles: string) => Math.round(Number(soles) * 100);
+
 export function sumarMeses(mes: string, cuantos: number): string {
   const [a, m] = mes.split("-").map(Number) as [number, number];
   return new Date(Date.UTC(a, m - 1 + cuantos, 1)).toISOString().slice(0, 7);

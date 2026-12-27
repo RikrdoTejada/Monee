@@ -178,6 +178,12 @@ tarjeta con la deuda correcta.
 - Una compra en cuotas ocupa la línea completa y se cobra por partes desde el primer cierre.
   En el presupuesto, cada cuota cuenta en su mes, empezando por el de la compra.
 
+## Presupuesto
+
+Puedes poner un límite para todo el mes y otro por categoría. Se repiten cada mes; si los cambias,
+rigen desde el mes en curso y los anteriores conservan los suyos. Lo que falta revisar ya cuenta en
+el total, pero no en una categoría.
+
 ## Dólares
 
 El monto original se conserva y el monto en soles se calcula con el tipo de cambio de venta
@@ -202,6 +208,7 @@ cambio, así que puede haber una pequeña diferencia con tu estado de cuenta.
 | `monee/cambio.py` | Consigue el tipo de cambio del dólar |
 | `monee/copias.py` | Guarda la copia diaria de la base |
 | `monee/tarjetas.py` | Calcula línea disponible, cierres y pagos |
+| `monee/presupuesto.py` | Guarda los límites y suma el gasto por categoría |
 | `monee/consultas.py` | Lista los movimientos de un mes y suma el total |
 | `monee/api.py` | API para la app; en el servidor también entrega la app |
 | `monee/worker.py` | Repite la revisión cada cierto tiempo |

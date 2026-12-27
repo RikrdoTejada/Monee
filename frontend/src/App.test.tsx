@@ -19,11 +19,13 @@ const delMes = (cambios: Partial<MovimientoDelMes>): MovimientoDelMes => ({
 let pendientes: Pendiente[];
 let falla: boolean;
 let detalle: Movimiento;
+let limite: number | null;
 let guardados: [string, unknown][];
 
 beforeEach(() => {
   falla = false;
   detalle = base;
+  limite = null;
   guardados = [];
   pendientes = [
     { movimiento: base, sugerencia_id: null, motivo: "comercio" },
@@ -56,7 +58,7 @@ beforeEach(() => {
     if (ruta.endsWith("/por-revisar")) return Response.json(pendientes);
     if (ruta.endsWith("/movimientos/1")) return Response.json(detalle);
     const mes = ruta.slice(-7);
-    return Response.json({ mes, total_centimos: 3850, movimientos: [delMes({})] });
+    return Response.json({ mes, total_centimos: 3850, limite_centimos: limite, movimientos: [delMes({})] });
   });
   location.hash = "";
   // jsdom no lo incluye. En los navegadores nuevos devuelve una promesa.
@@ -110,7 +112,7 @@ test("agrupa por día y suma las cuotas anteriores desde el día 1", () => {
   expect(grupos.map(([titulo, g]) => [titulo, g.length])).toEqual([
     ["Ayer", 2], ["Cuotas de meses anteriores", 1],
   ]);
-  const mes = { mes: "2026-12", total_centimos: 570, movimientos };
+  const mes = { mes: "2026-12", total_centimos: 570, limite_centimos: null, movimientos };
   expect(acumulado(mes, "2026-12-04")).toEqual([500, 500, 570, 570]);
   expect(acumulado(mes, "2027-01-02")).toHaveLength(31);
 });
@@ -200,4 +202,14 @@ test("el color del monto depende de si entra, sale o no cuenta", () => {
     { tipo: "devolucion", estado: "clasificado" },
   ] as Partial<Movimiento>[]).map((cambios) => tono({ ...base, ...cambios }));
   expect(colores).toEqual(["entra", "sale", "sale", "apagado", "entra"]);
+});
+
+test("Inicio dice cuánto queda del presupuesto", async () => {
+  limite = 10000;
+  render(<App />);
+  await screen.findByText("Quedan 61.50 de 100.00");
+  cleanup();
+  limite = 3000;
+  render(<App />);
+  await screen.findByText("Te pasaste 8.50 de 30.00");
 });

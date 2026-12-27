@@ -1,8 +1,8 @@
-import { type FormEvent, type ReactNode, useState } from "react";
+import { useState } from "react";
 import { api, type Emisor, type Tarjeta } from "./api";
 import { Aviso } from "./Aviso";
-import { Barra, volver } from "./Barra";
-import { horaEnLima, hoyEnLima, leerMonto } from "./formato";
+import { enCentimos, enSoles, horaEnLima, hoyEnLima, leerMonto } from "./formato";
+import { Campo, Formulario } from "./Formulario";
 import { usarDatos } from "./usarDatos";
 
 const NOMBRES = { bcp: "BCP Clásica", io: "iO" };
@@ -90,63 +90,4 @@ export function PagarTarjeta({ emisor }: { emisor: Emisor }) {
   );
 }
 
-interface PropsFormulario {
-  titulo: string;
-  completo: boolean;
-  alGuardar: () => Promise<void>;
-  children: ReactNode;
-}
-
-function Formulario({ titulo, completo, alGuardar, children }: PropsFormulario) {
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState(false);
-
-  async function guardar(evento: FormEvent) {
-    evento.preventDefault();
-    if (!completo || guardando) return;
-    setGuardando(true);
-    setError(false);
-    try {
-      await alGuardar();
-      volver();
-    } catch {
-      setError(true);
-      setGuardando(false);
-    }
-  }
-
-  return (
-    <form className="pantalla" onSubmit={(e) => void guardar(e)}>
-      <Barra titulo={titulo} volver="Cancelar" />
-      <main className="contenido margen">{children}</main>
-      <footer className="pie">
-        {error && <p role="alert" className="error">No se pudo guardar. Inténtalo otra vez.</p>}
-        <button className="primario" disabled={!completo || guardando}>Guardar</button>
-      </footer>
-    </form>
-  );
-}
-
-interface PropsCampo {
-  nombre: string;
-  valor: string;
-  alCambiar: (valor: string) => void;
-  teclado?: "numeric" | "decimal";
-  largo?: number;
-}
-
-function Campo({ nombre, valor, alCambiar, teclado, largo = 100 }: PropsCampo) {
-  return (
-    <label className="campo">
-      <span>{nombre}</span>
-      <input
-        inputMode={teclado} maxLength={largo} autoComplete="off"
-        value={valor} onChange={(e) => alCambiar(e.target.value)}
-      />
-    </label>
-  );
-}
-
 const esDia = (texto: string) => /^\d{1,2}$/.test(texto) && Number(texto) >= 1 && Number(texto) <= 31;
-const enSoles = (centimos: number) => (centimos / 100).toFixed(2);
-const enCentimos = (soles: string) => Math.round(Number(soles) * 100);
