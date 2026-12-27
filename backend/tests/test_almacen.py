@@ -93,7 +93,7 @@ def test_lo_que_no_se_entiende_se_conserva(almacen):
 
 def test_relee_los_pendientes_cuando_los_lectores_mejoran(almacen, monkeypatch):
     with monkeypatch.context() as version_anterior:
-        version_anterior.setattr("monee.almacen.leer_correo", lambda correo: Lectura(error="?"))
+        version_anterior.setattr("monee.almacen.leer_correo", lambda correo, _clave: Lectura(error="?"))
         almacen.guardar("gasto", yapeo())
         almacen.guardar("aviso", crudo(YAPE, "Cambios en monto de yapeo alto"))
         almacen.guardar("raro", crudo(BCP, "Asunto nuevo"))

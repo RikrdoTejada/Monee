@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 LIMA = ZoneInfo("America/Lima")
 _MONEDAS = {"S/": "PEN", "$": "USD", "US$": "USD"}
-_MESES = {
+MESES = {
     "ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6, "jul": 7,
     "ago": 8, "set": 9, "sep": 9, "oct": 10, "nov": 11, "dic": 12,
 }
@@ -33,18 +33,18 @@ def leer_monto(texto: str | None) -> tuple[Decimal, str]:
 
 def leer_fecha(texto: str | None) -> datetime:
     coincide = _FECHA.search(texto or "")
-    if not coincide or coincide[2].lower() not in _MESES:
+    if not coincide or coincide[2].lower() not in MESES:
         raise FormatoDesconocido(f"fecha no reconocida: {texto!r}")
     dia, mes, anio, hora, minuto, periodo = coincide.groups()
     hora_24 = int(hora) % 12 + (12 if periodo.lower() == "p" else 0)
-    return datetime(int(anio), _MESES[mes.lower()], int(dia), hora_24, int(minuto), tzinfo=LIMA)
+    return datetime(int(anio), MESES[mes.lower()], int(dia), hora_24, int(minuto), tzinfo=LIMA)
 
 
 def leer_dia(texto: str | None) -> date:
     coincide = _DIA.search(texto or "")
-    if not coincide or coincide[2].lower() not in _MESES:
+    if not coincide or coincide[2].lower() not in MESES:
         raise FormatoDesconocido(f"día no reconocido: {texto!r}")
-    return date(int(coincide[3]), _MESES[coincide[2].lower()], int(coincide[1]))
+    return date(int(coincide[3]), MESES[coincide[2].lower()], int(coincide[1]))
 
 
 def requerido(valor: str | None, nombre: str) -> str:

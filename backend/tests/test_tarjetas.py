@@ -140,7 +140,7 @@ def test_relee_los_avisos_de_tarjeta_ignorados_por_versiones_anteriores(almacen,
         ("Se realizó el pago:", "S/500.00"),
     ])
     with monkeypatch.context() as antes:
-        antes.setattr("monee.almacen.leer_correo", lambda c: Lectura(ignorado="pago de tarjeta"))
+        antes.setattr("monee.almacen.leer_correo", lambda c, _clave: Lectura(ignorado="pago de tarjeta"))
         almacen.guardar("pago", pago)
     assert almacen.releer_pendientes() == {"tarjeta": 1}
     assert almacen.releer_pendientes() == {}

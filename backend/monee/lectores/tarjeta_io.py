@@ -1,16 +1,20 @@
 from ..correo import Correo
 from ..modelos import EstadoCuenta, Lectura, Movimiento, PagoTarjeta, Tipo
+from .estado_io import leer_compras
 from .valores import FormatoDesconocido, leer_dia, leer_fecha, leer_monto, requerido
 
 REMITENTE = "notificaciones@io.pe"
+COMPRAS_LEIDAS = "compras leídas"
 
 
-def leer(correo: Correo) -> Lectura:
+def leer(correo: Correo, clave: str = "") -> Lectura:
+    """`clave` abre el PDF del estado de cuenta."""
     asunto = correo.asunto.lower()
     if "pagaste con éxito tu tarjeta" in asunto:
         return Lectura(tarjeta=_pagos(correo))
     if "estado de cuenta" in asunto:
-        return Lectura(tarjeta=(_estado_cuenta(correo),))
+        compras, nota = _compras(correo, clave)
+        return Lectura(compras, tarjeta=(_estado_cuenta(correo),), nota=nota)
     if "compra exitosa" not in asunto:
         return Lectura(error="asunto de iO no reconocido")
 
@@ -35,6 +39,19 @@ def _pagos(correo: Correo) -> tuple[PagoTarjeta, ...]:
     if not montos:
         raise FormatoDesconocido("el pago de iO no trae el monto")
     return tuple(PagoTarjeta("io", monto, moneda, fecha) for monto, moneda in montos)
+
+
+def _compras(correo: Correo, clave: str) -> tuple[tuple[Movimiento, ...], str]:
+    """Si el PDF no se puede leer, el total y la fecha del correo todavía sirven."""
+    pdf = next((c for n, c in correo.adjuntos.items() if n.lower().endswith(".pdf")), None)
+    if pdf is None:
+        return (), "el correo no trae el PDF"
+    if not clave:
+        return (), "falta definir MONEE_CLAVE_IO"
+    try:
+        return leer_compras(pdf, clave), COMPRAS_LEIDAS
+    except FormatoDesconocido as error:
+        return (), str(error)
 
 
 def _estado_cuenta(correo: Correo) -> EstadoCuenta:

@@ -12,6 +12,7 @@ dependencies = [
     "google-auth>=2.40",
     "google-auth-oauthlib>=1.2",
     "openpyxl>=3.1",
+    "pypdf>=6",
     "requests>=2.32",
     "tzdata",
     "uvicorn>=0.40",

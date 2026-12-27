@@ -35,4 +35,5 @@ test("días", () => {
   expect(nombreDia("2026-12-24", HOY)).toBe("Jueves 24");
   expect(cuando("2026-12-25T19:05:00-05:00", HOY)).toBe("ayer, 19:05");
   expect(cuando("2026-12-24T10:16:00-05:00", HOY)).toBe("24 dic, 10:16");
+  expect(cuando("2026-12-24T00:00:00-05:00", HOY)).toBe("24 dic"); // sin hora conocida
 });

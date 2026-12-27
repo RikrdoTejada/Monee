@@ -1,7 +1,8 @@
 """Decide si dos avisos describen el mismo movimiento.
 
 Un pago con Yape puede llegar hasta tres veces: en el correo de Yape, en el de BCP
-y en el reporte semanal. El reporte no trae número de operación.
+y en el reporte semanal. El reporte no trae número de operación. Una compra con iO puede llegar
+por correo y en el estado de cuenta, que solo da el día.
 """
 
 from enum import Enum
@@ -23,9 +24,25 @@ def comparar(a: Movimiento, b: Movimiento) -> Parecido:
         return Parecido.DISTINTO
     if a.fuente == b.fuente and a.operacion and b.operacion:
         return Parecido.IGUAL if a.operacion == b.operacion else Parecido.DISTINTO
+    if a.sin_hora or b.sin_hora:
+        return _comparar_por_dia(a, b)
     if not _misma_hora(a, b):
         return Parecido.DISTINTO
     return Parecido.IGUAL if _mismo_nombre(a.contraparte, b.contraparte) else Parecido.DUDOSO
+
+
+def _comparar_por_dia(a: Movimiento, b: Movimiento) -> Parecido:
+    # Solo se confunde con otro aviso de la misma tarjeta o con lo que se escribió a mano.
+    if a.fuente != b.fuente and "manual" not in (a.fuente, b.fuente):
+        return Parecido.DISTINTO
+    dias = abs((a.fecha.date() - b.fecha.date()).days)
+    mismo_nombre = _mismo_nombre(a.contraparte, b.contraparte)
+    if dias == 0:
+        return Parecido.IGUAL if mismo_nombre else Parecido.DUDOSO
+    # Una compra de noche podría figurar al día siguiente. Entre dos estados de cuenta, no.
+    if dias == 1 and mismo_nombre and not (a.sin_hora and b.sin_hora):
+        return Parecido.DUDOSO
+    return Parecido.DISTINTO
 
 
 def _misma_hora(a: Movimiento, b: Movimiento) -> bool:

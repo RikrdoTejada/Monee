@@ -9,6 +9,7 @@ from pathlib import Path
 from .correo import Correo
 from .duplicados import Parecido, comparar
 from .lectores import leer_correo
+from .lectores.tarjeta_io import COMPRAS_LEIDAS
 from .modelos import EstadoCuenta, Lectura, Movimiento, PagoTarjeta, Tipo
 
 _ESQUEMA = """
@@ -98,6 +99,12 @@ CENTIMOS_PEN = f"""
     END
 """
 
+# Los estados de cuenta de iO ya leídos. `motivo` dice qué pasó con su PDF.
+_ESTADOS_IO = """
+    estado = 'leido' AND remitente = 'notificaciones@io.pe'
+    AND lower(asunto) LIKE '%estado de cuenta%'
+"""
+
 _PRIMER_DIA = "primer_dia"
 
 # Un reporte de Yape puede traer meses anteriores a los que se quieren llevar. Se guardan, por si
@@ -109,7 +116,9 @@ EN_PERIODO = f"""
 
 
 class Almacen:
-    def __init__(self, ruta: str | Path) -> None:
+    def __init__(self, ruta: str | Path, clave_io: str = "") -> None:
+        """`clave_io` abre los PDF de iO. Solo hace falta para leer correos."""
+        self._clave_io = clave_io
         # La API atiende una petición en varios hilos, pero nunca usa la conexión a la vez.
         self._db = sqlite3.connect(ruta, check_same_thread=False)
         self._db.row_factory = sqlite3.Row
@@ -139,12 +148,12 @@ class Almacen:
                 return Counter(repetido=1)
 
             correo = Correo.desde_bytes(original)
-            lectura = leer_correo(correo)
+            lectura = leer_correo(correo, self._clave_io)
             estado = _estado(lectura)
             self._db.execute(
                 "INSERT INTO correos VALUES (?, ?, ?, ?, ?, ?)",
                 (id_correo, correo.remitente, correo.asunto, original, estado,
-                 lectura.error or lectura.ignorado),
+                 lectura.error or lectura.ignorado or lectura.nota),
             )
             if estado != "leido":
                 return Counter({estado: 1})
@@ -153,26 +162,39 @@ class Almacen:
     def releer_pendientes(self) -> Counter:
         """Vuelve a leer los correos por revisar, por si los lectores ya los entienden.
 
-        También los de tarjetas que las primeras versiones ignoraban.
+        También los de tarjetas que las primeras versiones ignoraban y los estados de cuenta cuyo
+        PDF no se pudo leer.
         """
         total = Counter()
         with self._db:
             pendientes = self._db.execute(
-                """SELECT id, original FROM correos WHERE estado = 'revisar'
-                   OR (estado = 'ignorado' AND motivo IN ('pago de tarjeta', 'estado de cuenta'))"""
+                f"""SELECT id, original, estado FROM correos WHERE estado = 'revisar'
+                    OR (estado = 'ignorado' AND motivo IN ('pago de tarjeta', 'estado de cuenta'))
+                    OR ({_ESTADOS_IO} AND motivo IS NOT ?)""",
+                (COMPRAS_LEIDAS,),
             ).fetchall()
             for fila in pendientes:
-                lectura = leer_correo(Correo.desde_bytes(fila["original"]))
+                lectura = leer_correo(Correo.desde_bytes(fila["original"]), self._clave_io)
                 estado = _estado(lectura)
                 self._db.execute(
                     "UPDATE correos SET estado = ?, motivo = ? WHERE id = ?",
-                    (estado, lectura.error or lectura.ignorado, fila["id"]),
+                    (estado, lectura.error or lectura.ignorado or lectura.nota, fila["id"]),
                 )
+                if fila["estado"] == "leido" and lectura.nota != COMPRAS_LEIDAS:
+                    continue  # sigue igual que antes
                 if estado == "leido":
                     total.update(self._registrar_lectura(lectura, fila["id"]))
                 else:
                     total[estado] += 1
         return total
+
+    def pdf_sin_leer(self) -> list[str]:
+        """Por qué no se leyeron las compras de algún estado de cuenta, sin repetir motivos."""
+        return [fila["motivo"] for fila in self._db.execute(
+            f"""SELECT DISTINCT motivo FROM correos
+                WHERE {_ESTADOS_IO} AND motivo IS NOT NULL AND motivo <> ?""",
+            (COMPRAS_LEIDAS,),
+        )]
 
     def conoce(self, id_correo: str) -> bool:
         fila = self._db.execute("SELECT 1 FROM correos WHERE id = ?", (id_correo,)).fetchone()
@@ -323,9 +345,9 @@ class Almacen:
                      SELECT 1 FROM avisos AS a
                      WHERE a.movimiento_id = m.id
                        AND (a.correo_id = ? OR (a.fuente = ? AND a.operacion <> ?)))
-               ORDER BY id""",
+               ORDER BY abs(julianday(substr(fecha, 1, 10)) - julianday(?)), id""",
             (_centimos(nuevo.monto), nuevo.moneda, nuevo.tipo,
-             id_correo, nuevo.fuente, nuevo.operacion),
+             id_correo, nuevo.fuente, nuevo.operacion, nuevo.fecha.date().isoformat()),
         ).fetchall()
 
     def _completar(self, fila: sqlite3.Row, nuevo: Movimiento) -> None:
@@ -334,6 +356,12 @@ class Almacen:
                WHERE id = ?""",
             (nuevo.tarjeta, nuevo.detalle, fila["id"]),
         )
+        if _a_movimiento(fila).sin_hora and not nuevo.sin_hora and fila["fuente"] == nuevo.fuente:
+            # El estado de cuenta llegó antes que el correo de la compra, que sí da la hora.
+            self._db.execute(
+                "UPDATE movimientos SET fecha = ?, operacion = ? WHERE id = ?",
+                (nuevo.fecha.isoformat(), nuevo.operacion, fila["id"]),
+            )
 
     def _avisar(self, id_movimiento: int, id_correo: str, nuevo: Movimiento) -> None:
         self._db.execute(
