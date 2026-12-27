@@ -96,6 +96,35 @@ class PresupuestoSalida(BaseModel):
     categorias: list[CategoriaDelMes]
 
 
+class GastoSalida(BaseModel):
+    total_centimos: int
+    categorias: dict[int, int] = Field(
+        description="Céntimos por id de categoría, sin lo que está por revisar"
+    )
+
+
+class PeriodoSalida(BaseModel):
+    desde: date
+    hasta: date
+    gasto: GastoSalida
+    limite_centimos: int | None = Field(description="El general; las semanas no tienen")
+    limites: dict[int, int] = Field(description="Céntimos por id de categoría")
+
+
+class SerieSalida(BaseModel):
+    periodos: list[PeriodoSalida] = Field(
+        description="Desde el primero con gastos hasta el que está en curso"
+    )
+    antes: GastoSalida | None = Field(
+        description="Lo gastado en el periodo anterior a esta misma altura"
+    )
+
+
+class TendenciasSalida(BaseModel):
+    meses: SerieSalida
+    semanas: SerieSalida
+
+
 Limite = Annotated[int, Field(gt=0, le=1_000_000_000)]
 
 

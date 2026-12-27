@@ -6,6 +6,7 @@ conservan el que tenían.
 
 import sqlite3
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -46,7 +47,7 @@ class Presupuesto:
             self._db.executemany("INSERT OR REPLACE INTO limites VALUES (?, ?, ?)", filas)
 
 
-def gasto_por_categoria(movimientos: list[dict[str, Any]]) -> Counter:
+def gasto_por_categoria(movimientos: Iterable[dict[str, Any]]) -> Counter:
     """Suma lo del mes por categoría. En `None` queda lo que falta revisar."""
     total: Counter = Counter()
     for m in movimientos:

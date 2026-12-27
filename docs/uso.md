@@ -33,6 +33,12 @@ Puedes poner un límite para todo el mes y otro por categoría. Se repiten cada 
 rigen desde el mes en curso y los anteriores conservan los suyos. Lo que falta revisar ya cuenta en
 el total, pero no en una categoría.
 
+## Tendencias
+
+Muestra los últimos 6 meses u 8 semanas, desde la primera con gastos. El periodo en curso se compara
+con lo que llevabas en el anterior a la misma altura, no con el periodo completo. Por mes, cada
+cuota cuenta en el suyo; por semana, solo la primera, el día de la compra.
+
 ## Dólares
 
 El monto original se conserva y el monto en soles se calcula con el tipo de cambio de venta

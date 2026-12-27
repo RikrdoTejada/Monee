@@ -1,10 +1,11 @@
 import { Icono, type NombreIcono } from "./Icono";
 
-type Pantalla = "inicio" | "revisar" | "tarjetas";
+type Pantalla = "inicio" | "revisar" | "tendencias" | "tarjetas";
 
 const PANTALLAS: { id: Pantalla; nombre: string; icono: NombreIcono }[] = [
   { id: "inicio", nombre: "Inicio", icono: "inicio" },
   { id: "revisar", nombre: "Por revisar", icono: "bandeja" },
+  { id: "tendencias", nombre: "Tendencias", icono: "tendencias" },
   { id: "tarjetas", nombre: "Tarjetas", icono: "tarjeta" },
 ];
 

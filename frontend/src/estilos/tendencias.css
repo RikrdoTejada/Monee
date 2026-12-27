@@ -1,0 +1,32 @@
+.cabecera:has(.selector) { flex-wrap: wrap; }
+.selector { display: flex; padding: 3px; border-radius: 22px; background: var(--elegido); }
+.selector button { min-height: 40px; padding: 0 13px; border: 0; border-radius: 20px; background: none; font-size: 14px; font-weight: 600; }
+.selector button[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
+
+.evolucion { margin: 6px 12px 12px; padding: 20px; border-radius: 28px; background: #cfe8c9; color: #12300c; font-size: 15px; }
+.evolucion h2 { font-size: 17px; }
+.evolucion p::first-letter { text-transform: uppercase; }
+.evolucion .cifra { margin-top: 6px; }
+.evolucion :focus-visible { outline-color: #12300c; }
+
+.barras { display: flex; justify-content: center; margin-top: 14px; }
+.barras button {
+  flex: 1; min-width: 0; max-width: 72px; padding: 0; border: 0; background: none; color: inherit;
+  font-size: 12px; font-weight: 600;
+}
+.columna { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 130px; margin-top: 20px; }
+.relleno { position: relative; width: 70%; max-width: 36px; min-height: 3px; border-radius: 6px 6px 0 0; background: #4f8a45; }
+.relleno span { position: absolute; bottom: calc(100% + 3px); left: 50%; translate: -50%; }
+.barras button[aria-pressed="true"] .relleno { background: #12300c; }
+.tope { position: absolute; left: 6%; right: 6%; border-top: 2px dashed #a03a12; }
+.periodo { display: block; padding: 7px 0 3px; line-height: 1.25; }
+.semana .periodo { width: min-content; margin: 0 auto; } /* el día sobre el mes */
+.barras button[aria-pressed="true"] .periodo { font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
+.leyenda { margin-top: 6px; color: #8a2f0c; font-size: 13px; font-weight: 600; }
+
+.por-categoria { margin-bottom: 12px; }
+.por-categoria button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px;
+  padding: 0 10px; border: 0; border-radius: 14px; background: none; text-align: left;
+}
+.por-categoria button[aria-pressed="true"] { background: var(--elegido); color: var(--acento); }
