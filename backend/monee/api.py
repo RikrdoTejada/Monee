@@ -29,6 +29,7 @@ from .lectores.valores import LIMA
 from .modelos import Movimiento, PagoTarjeta, Tipo
 from .nombres import es_persona
 from .presupuesto import Limites, Presupuesto, gasto_por_categoria
+from .resumen import resumir
 from .tarjetas import Configuracion, Resumen, Tarjetas
 
 Mes = Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", examples=["2026-12"])]
@@ -72,6 +73,36 @@ class MesSalida(BaseModel):
     total_centimos: int
     limite_centimos: int | None = Field(description="Null si no hay presupuesto general")
     movimientos: list[MovimientoDelMes]
+
+
+class DiaSalida(BaseModel):
+    fecha: date
+    centimos: int
+
+
+class MedioSalida(BaseModel):
+    fuente: str
+    tarjeta: str | None
+    detalle: str | None = Field(description="El medio de pago, si se escribió a mano")
+    centimos: int
+
+
+class ComercioSalida(BaseModel):
+    nombre: str
+    compras: int
+    centimos: int
+
+
+class ResumenSalida(BaseModel):
+    nombre: str = Field(description="El primer nombre del titular, o vacío")
+    total_centimos: int
+    limite_centimos: int | None
+    promedio_dia_centimos: int
+    dias: list[DiaSalida] = Field(description="Los últimos 7 días; el último es hoy")
+    mayor_hoy: MovimientoDelMes | None
+    medios: list[MedioSalida] = Field(description="Los 3 con más gasto en el mes")
+    comercios: list[ComercioSalida] = Field(description="Los 5 con más compras en el mes")
+    ultimos: list[MovimientoDelMes]
 
 
 class CategoriaDelMes(BaseModel):
@@ -209,6 +240,16 @@ def crear_app(ruta: Path, titular: str = "", carpeta_app: str = "") -> FastAPI:
             total_centimos=sum(m["suma_centimos"] for m in filas),
             limite_centimos=Presupuesto(almacen).limites(mes).general,
             movimientos=[MovimientoDelMes(**m) for m in filas],
+        )
+
+    @app.get("/api/resumen")
+    def resumen(datos: Datos) -> ResumenSalida:
+        almacen, _ = datos
+        hoy = datetime.now(LIMA).date()
+        return ResumenSalida(
+            nombre=" ".join(titular.split()[:1]).capitalize(),
+            limite_centimos=Presupuesto(almacen).limites(f"{hoy:%Y-%m}").general,
+            **asdict(resumir(almacen.conexion, hoy)),
         )
 
     @app.get("/api/presupuesto")

@@ -16,7 +16,7 @@ export function Agregar({ categorias }: { categorias: Categoria[] }) {
       categorias={categorias}
       alGuardar={async (gasto) => {
         await api.agregar(gasto);
-        location.replace(`#inicio/${gasto.fecha.slice(0, 7)}`);
+        location.replace(`#historial/${gasto.fecha.slice(0, 7)}`);
       }}
     />
   );

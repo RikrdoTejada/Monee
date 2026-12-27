@@ -5,6 +5,7 @@ import { Aviso } from "./Aviso";
 import { EditarTarjeta, PagarTarjeta } from "./EditarTarjeta";
 import { hoyEnLima } from "./formato";
 import { Gasto } from "./Gasto";
+import { Historial } from "./Historial";
 import { Inicio } from "./Inicio";
 import { Navegacion } from "./Navegacion";
 import { PorRevisar } from "./PorRevisar";
@@ -12,7 +13,7 @@ import { EditarPresupuesto, Presupuesto } from "./Presupuesto";
 import { Tarjetas } from "./Tarjetas";
 import { usarDatos } from "./usarDatos";
 
-/** La pantalla vive en la dirección (#inicio/2026-12, #revisar/12) para que "atrás" funcione. */
+/** La pantalla vive en la dirección (#historial/2026-12, #revisar/12) para que "atrás" funcione. */
 function usarRuta(): string[] {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
@@ -47,6 +48,9 @@ export function App() {
       />
     );
   }
+  if (pantalla === "historial") {
+    return <Historial mes={parte || hoyEnLima().slice(0, 7)} categorias={categorias.valor} />;
+  }
   if (pantalla === "presupuesto") {
     return (
       <Presupuesto mes={parte || hoyEnLima().slice(0, 7)} categorias={categorias.valor} />
@@ -74,7 +78,6 @@ export function App() {
   }
   return (
     <Inicio
-      mes={pantalla === "inicio" && parte ? parte : hoyEnLima().slice(0, 7)}
       categorias={categorias.valor}
       navegacion={<Navegacion actual="inicio" pendientes={cantidad} />}
     />

@@ -1,67 +1,51 @@
 import type { ReactNode } from "react";
-import { api, type Categoria, type Mes, type MovimientoDelMes } from "./api";
+import { api, type Categoria, type Resumen } from "./api";
 import { Aviso } from "./Aviso";
-import { hoyEnLima, monto, nombreDia, nombreMes, original, sumarMeses, tono } from "./formato";
-import { GraficoDelMes } from "./GraficoDelMes";
-import { Icono } from "./Icono";
+import { Carrusel } from "./Carrusel";
+import { Fila, montoDe } from "./Fila";
+import {
+  diasDelMes, horaEnLima, hoyEnLima, inicialDia, medio, monto, nombreMes, saludo,
+} from "./formato";
+import { usarFrase } from "./frases";
 import { usarDatos } from "./usarDatos";
 
 interface Props {
-  mes: string;
   categorias: Categoria[];
   navegacion: ReactNode;
 }
 
-export function Inicio({ mes, categorias, navegacion }: Props) {
+export function Inicio({ categorias, navegacion }: Props) {
   const hoy = hoyEnLima();
-  const { valor, error, recargar } = usarDatos(mes, () => api.mes(mes));
+  const frase = usarFrase();
+  const { valor, error, recargar } = usarDatos("resumen", api.resumen);
   const nombres = new Map(categorias.map((c) => [c.id, c.nombre]));
-
-  // El mes va en la dirección para volver al mismo al salir del detalle de un gasto.
-  const irA = (otro: string) => location.replace(`#inicio/${otro}`);
 
   return (
     <div className="pantalla">
-      <header className="cabecera">
-        <div>
-          <h1 className="rotulo">Gastado en {nombreMes(mes, hoy)}</h1>
-          <div className="total">{valor ? monto(valor.total_centimos) : "–"}</div>
-          <a className="queda" href={`#presupuesto/${mes}`}>{valor ? restante(valor) : "Presupuesto"}</a>
-        </div>
-        <div className="meses">
-          <button aria-label="Mes anterior" onClick={() => irA(sumarMeses(mes, -1))}>
-            <Icono nombre="anterior" />
-          </button>
-          <button
-            aria-label="Mes siguiente"
-            disabled={mes >= hoy.slice(0, 7)}
-            onClick={() => irA(sumarMeses(mes, 1))}
-          >
-            <Icono nombre="siguiente" />
-          </button>
-        </div>
-      </header>
       <main className="contenido">
+        <header className="saludo">
+          <h1>{saludo(horaEnLima())}{valor?.nombre && `, ${valor.nombre}`}</h1>
+          <p>{frase}</p>
+        </header>
         {!valor && <Aviso error={error} alReintentar={() => void recargar()} />}
-        {valor && valor.movimientos.length === 0 && (
-          <p className="aviso">No hay movimientos este mes.</p>
-        )}
-        {valor && valor.movimientos.length > 0 && (
+        {valor && (
           <>
-            <GraficoDelMes mes={valor} hoy={hoy} />
-            {agrupar(valor.movimientos, mes, hoy).map(([titulo, grupo]) => (
-              <section key={titulo} className="grupo">
-                <div className="titulo-grupo">
-                  <h2>{titulo}</h2>
-                  <span>{monto(grupo.reduce((suma, m) => suma + m.suma_centimos, 0))}</span>
-                </div>
-                <ul>
-                  {grupo.map((m) => (
-                    <Fila key={m.id} m={m} categoria={nombres.get(m.categoria_id ?? -1)} />
-                  ))}
-                </ul>
-              </section>
-            ))}
+            <Carrusel nombre="Resumen">
+              <DelMes r={valor} hoy={hoy} />
+              <DeHoy r={valor} />
+              <Medios r={valor} />
+              <Comercios r={valor} />
+            </Carrusel>
+            <section className="hoja">
+              <h2>Últimos movimientos</h2>
+              {valor.ultimos.length === 0 && <p className="nota">Aún no hay movimientos.</p>}
+              <ul>
+                {valor.ultimos.map((m) => (
+                  <Fila key={m.id} m={m} categoria={nombres.get(m.categoria_id ?? -1)} hoy={hoy} />
+                ))}
+              </ul>
+              <a className="pildora" href="#historial">Ver historial completo</a>
+            </section>
           </>
         )}
       </main>
@@ -70,62 +54,134 @@ export function Inicio({ mes, categorias, navegacion }: Props) {
   );
 }
 
-function restante({ limite_centimos: limite, total_centimos: total }: Mes): string {
-  if (limite === null) return "Ver presupuesto";
-  return total > limite
-    ? `Te pasaste ${monto(total - limite)} de ${monto(limite)}`
-    : `Quedan ${monto(limite - total)} de ${monto(limite)}`;
-}
-
-/** Por día, del más reciente al más antiguo. Las cuotas de meses anteriores van al final. */
-export function agrupar(
-  movimientos: MovimientoDelMes[], mes: string, hoy: string,
-): [string, MovimientoDelMes[]][] {
-  const grupos = Map.groupBy(movimientos, (m) =>
-    m.fecha.startsWith(mes) ? nombreDia(m.fecha.slice(0, 10), hoy) : "Cuotas de meses anteriores",
-  );
-  return [...grupos];
-}
-
-function Fila({ m, categoria }: { m: MovimientoDelMes; categoria: string | undefined }) {
-  const contenido = (
-    <>
-      <span className="datos">
-        <span className="nombre">{m.contraparte}</span>
-        <span className={m.estado === "por_revisar" ? "nota pendiente" : "nota"}>
-          {notas(m, categoria).join(" · ")}
-        </span>
-        {m.descripcion && <span className="nota descripcion">{m.descripcion}</span>}
-      </span>
-      <span className={`monto ${tono(m)}`}>{montoDe(m)}</span>
-    </>
-  );
+function DelMes({ r, hoy }: { r: Resumen; hoy: string }) {
+  const { total_centimos: total, limite_centimos: limite } = r;
+  const uso = limite === null ? 0 : Math.round((total / limite) * 100);
+  const dias = diasDelMes(hoy.slice(0, 7)) - Number(hoy.slice(8));
+  const faltan = dias === 0 ? "es el último día" : dias === 1 ? "queda 1 día" : `quedan ${dias} días`;
   return (
-    <li>
-      <a className="fila" href={m.estado === "por_revisar" ? `#revisar/${m.id}` : `#gasto/${m.id}`}>
-        {contenido}
+    <article className="lamina del-mes">
+      <div className="titulo-lamina">
+        <h2>{nombreMes(hoy.slice(0, 7), hoy)}</h2>
+        <a href="#presupuesto">Por categoría</a>
+      </div>
+      <p className="suave">Gastaste</p>
+      <div className="cifra">{monto(total)}</div>
+      {limite === null ? (
+        <p className="abajo suave">Aún no tienes un presupuesto para el mes.</p>
+      ) : (
+        <>
+          <div className="abajo extremos">
+            <span>
+              <span className="suave">{total > limite ? "Te pasaste" : "Te quedan"}</span>
+              <strong>{monto(Math.abs(limite - total))}</strong>
+            </span>
+            <span>
+              <span className="suave">Presupuesto</span>
+              <strong>{monto(limite)}</strong>
+            </span>
+          </div>
+          <div className="avance" aria-hidden="true">
+            <div style={{ width: `${Math.min(100, Math.max(0, uso))}%` }} />
+          </div>
+          <p className="suave">{uso}% gastado, {faltan}</p>
+        </>
+      )}
+      <a className="pildora" href="#limites">
+        {limite === null ? "Crear presupuesto" : "Ajustar presupuesto"}
       </a>
-    </li>
+    </article>
   );
 }
 
-function notas(m: MovimientoDelMes, categoria: string | undefined): string[] {
-  const estado = {
-    por_revisar: "Por revisar",
-    clasificado: categoria ?? "Sin categoría",
-    no_cuenta: m.tipo === "ingreso" ? "Ingreso" : "No cuenta",
-  }[m.estado];
-  const notas = [estado];
-  if (m.estado === "por_revisar" && m.posible_duplicado_de) notas.push("posible duplicado, no suma");
-  if (m.tipo === "devolucion") notas.push("Devolución");
-  if (m.cuotas > 1) notas.push(`Cuota ${m.cuota} de ${m.cuotas}`);
-  const enOtraMoneda = original(m);
-  if (enOtraMoneda && m.centimos_mes !== null) notas.push(enOtraMoneda);
-  if (m.centimos_mes === null) notas.push("sin tipo de cambio");
-  return notas;
+function DeHoy({ r }: { r: Resumen }) {
+  const mayor = r.mayor_hoy;
+  return (
+    <article className="lamina de-hoy">
+      <h2>Hoy</h2>
+      <div className="cifra">{monto(r.dias.at(-1)!.centimos)}</div>
+      <Semana dias={r.dias} />
+      <dl>
+        <div><dt>Promedio al día</dt><dd>{monto(r.promedio_dia_centimos)}</dd></div>
+        <div>
+          <dt>Mayor hoy</dt>
+          <dd>{mayor ? <><span>{mayor.contraparte}</span> {montoDe(mayor)}</> : "Nada todavía"}</dd>
+        </div>
+      </dl>
+    </article>
+  );
 }
 
-function montoDe(m: MovimientoDelMes): string {
-  if (m.centimos_mes === null) return original(m) ?? monto(m.centimos);
-  return monto(m.tipo === "devolucion" ? -m.centimos_mes : m.centimos_mes);
+const ANCHO = 270;
+const BASE = 126;
+const ALTO = 104;
+
+/** Una barra por día, con su monto en soles enteros. */
+function Semana({ dias }: { dias: Resumen["dias"] }) {
+  const maximo = Math.max(...dias.map((d) => d.centimos), 1);
+  const paso = ANCHO / dias.length;
+  return (
+    <svg
+      className="abajo" role="img" viewBox={`0 0 ${ANCHO} 148`}
+      aria-label={`Gasto de los últimos 7 días: ${dias.map((d) => monto(d.centimos)).join(", ")} soles`}
+    >
+      {dias.map(({ fecha, centimos }, i) => {
+        const alto = Math.max(3, (centimos / maximo) * ALTO);
+        const x = i * paso + paso / 2;
+        return (
+          <g key={fecha} className={i === dias.length - 1 ? "hoy" : undefined}>
+            <rect x={x - 15} y={BASE - alto} width="30" height={alto} rx={Math.min(6, alto / 2)} />
+            <text x={x} y={BASE - alto - 6}>{Math.round(centimos / 100)}</text>
+            <text x={x} y={BASE + 18}>{inicialDia(fecha)}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function Medios({ r }: { r: Resumen }) {
+  const [primero] = r.medios;
+  const parte = (centimos: number) => Math.round((centimos / r.total_centimos) * 100);
+  return (
+    <article className="lamina medios">
+      <h2>Con qué pagas más</h2>
+      {!primero && <p>Aún no hay gastos este mes.</p>}
+      {primero && (
+        <>
+          <div className="cifra">{medio(primero)}</div>
+          <p>{parte(primero.centimos)}% de todo lo del mes</p>
+          <ul className="abajo">
+            {r.medios.map((m) => (
+              <li key={medio(m)}>
+                <div className="linea"><span>{medio(m)}</span><span>{monto(m.centimos)}</span></div>
+                <div className="barra-medio">
+                  <span aria-hidden="true"><i style={{ width: `${Math.min(100, parte(m.centimos))}%` }} /></span>
+                  <strong>{parte(m.centimos)}%</strong>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </article>
+  );
+}
+
+function Comercios({ r }: { r: Resumen }) {
+  return (
+    <article className="lamina comercios">
+      <h2>Donde más compras</h2>
+      <p>{r.comercios.length ? "Número de compras de este mes" : "Aún no hay compras este mes."}</p>
+      <ol className="abajo">
+        {r.comercios.map((c) => (
+          <li key={c.nombre}>
+            <strong>{c.compras}</strong>
+            <span className="nombre">{c.nombre}</span>
+            <span>{monto(c.centimos)}</span>
+          </li>
+        ))}
+      </ol>
+    </article>
+  );
 }
