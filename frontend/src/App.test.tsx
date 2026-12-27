@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Movimiento, MovimientoDelMes, Pendiente } from "./api";
+import type { Movimiento, MovimientoDelMes, Pendiente, Resumen } from "./api";
 import { App } from "./App";
 import { acumulado } from "./GraficoDelMes";
-import { tono } from "./formato";
-import { agrupar } from "./Inicio";
+import { saludo, tono } from "./formato";
+import { otraFrase } from "./frases";
+import { agrupar } from "./Historial";
 
 const base: Movimiento = {
   id: 1, tipo: "gasto", centimos: 3850, moneda: "PEN", centimos_pen: 3850,
@@ -19,13 +20,17 @@ const delMes = (cambios: Partial<MovimientoDelMes>): MovimientoDelMes => ({
 let pendientes: Pendiente[];
 let falla: boolean;
 let detalle: Movimiento;
-let limite: number | null;
+let resumen: Resumen;
 let guardados: [string, unknown][];
 
 beforeEach(() => {
   falla = false;
   detalle = base;
-  limite = null;
+  resumen = {
+    nombre: "Ana", total_centimos: 3850, limite_centimos: null, promedio_dia_centimos: 154,
+    dias: Array.from({ length: 7 }, (_, i) => ({ fecha: `2026-12-${19 + i}`, centimos: i * 100 })),
+    mayor_hoy: null, medios: [], comercios: [], ultimos: [],
+  };
   guardados = [];
   pendientes = [
     { movimiento: base, sugerencia_id: null, motivo: "comercio" },
@@ -56,9 +61,10 @@ beforeEach(() => {
       return Response.json([{ id: 1, nombre: "Compras" }, { id: 2, nombre: "Restaurantes" }]);
     }
     if (ruta.endsWith("/por-revisar")) return Response.json(pendientes);
+    if (ruta.endsWith("/resumen")) return Response.json(resumen);
     if (ruta.endsWith("/movimientos/1")) return Response.json(detalle);
     const mes = ruta.slice(-7);
-    return Response.json({ mes, total_centimos: 3850, limite_centimos: limite, movimientos: [delMes({})] });
+    return Response.json({ mes, total_centimos: 3850, limite_centimos: null, movimientos: [delMes({})] });
   });
   location.hash = "";
   // jsdom no lo incluye. En los navegadores nuevos devuelve una promesa.
@@ -99,7 +105,7 @@ test("sin conexión se puede reintentar", async () => {
   const reintentar = await screen.findByRole("button", { name: "Reintentar" });
   falla = false;
   fireEvent.click(reintentar);
-  await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch("Gastado"));
+  await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^Buen.*, Ana$/));
 });
 
 test("agrupa por día y suma las cuotas anteriores desde el día 1", () => {
@@ -130,7 +136,7 @@ test("agrega un gasto a mano y vuelve a su mes", async () => {
   expect(guardar).toHaveProperty("disabled", true); // falta la categoría
   fireEvent.click(screen.getByRole("button", { name: "Compras" }));
   fireEvent.click(guardar);
-  await waitFor(() => expect(location.hash).toBe("#inicio/2026-11"));
+  await waitFor(() => expect(location.hash).toBe("#historial/2026-11"));
   expect(guardados).toEqual([["/api/movimientos", {
     monto: "42.5", moneda: "PEN", fecha: "2026-11-30T11:40", contraparte: "FARMACIA",
     medio: "BBVA", categoria_id: 1, descripcion: "",
@@ -205,11 +211,48 @@ test("el color del monto depende de si entra, sale o no cuenta", () => {
 });
 
 test("Inicio dice cuánto queda del presupuesto", async () => {
-  limite = 10000;
+  resumen.limite_centimos = 10000;
   render(<App />);
-  await screen.findByText("Quedan 61.50 de 100.00");
+  await screen.findByText("61.50");
+  screen.getByText(/^39% gastado/);
+  expect(screen.getByText("Ajustar presupuesto").getAttribute("href")).toBe("#limites");
   cleanup();
-  limite = 3000;
+  resumen.limite_centimos = 3000;
   render(<App />);
-  await screen.findByText("Te pasaste 8.50 de 30.00");
+  await screen.findByText("Te pasaste");
+  screen.getByText("8.50");
+  cleanup();
+  resumen.limite_centimos = null;
+  render(<App />);
+  await screen.findByText("Crear presupuesto");
+});
+
+test("Inicio muestra el mayor gasto de hoy, los medios y los comercios", async () => {
+  resumen.mayor_hoy = delMes({ contraparte: "CAFE" });
+  resumen.medios = [
+    { fuente: "bcp", tarjeta: "1234", detalle: null, centimos: 2850 },
+    { fuente: "manual", tarjeta: null, detalle: "Efectivo", centimos: 1000 },
+  ];
+  resumen.comercios = [{ nombre: "BODEGA", compras: 6, centimos: 2000 }];
+  resumen.ultimos = [delMes({ contraparte: "TIENDA DOS" })];
+  render(<App />);
+  await screen.findByText("CAFE");
+  screen.getByText("74% de todo lo del mes");
+  screen.getByText("Efectivo");
+  expect(screen.getByText("BODEGA").parentElement!.textContent).toBe("6BODEGA20.00");
+  expect(screen.getByText("TIENDA DOS").closest("a")!.hash).toBe("#revisar/1");
+  expect(screen.getByText("Ver historial completo").getAttribute("href")).toBe("#historial");
+  expect(screen.getByRole("link", { name: "Agregar gasto" }).getAttribute("href")).toBe("#agregar");
+});
+
+test("el saludo depende de la hora", () => {
+  expect(["04:59", "05:00", "11:59", "12:00", "18:59", "19:00"].map(saludo)).toEqual([
+    "Buenas noches", "Buenos días", "Buenos días", "Buenas tardes", "Buenas tardes", "Buenas noches",
+  ]);
+});
+
+test("la frase nueva nunca repite la anterior", () => {
+  const primera = otraFrase(undefined, 0);
+  expect(otraFrase(primera, 0)).not.toBe(primera);
+  expect(otraFrase(primera, 0.999)).toBeTruthy();
 });

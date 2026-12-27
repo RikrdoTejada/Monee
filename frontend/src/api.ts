@@ -38,6 +38,18 @@ export interface Mes {
   movimientos: MovimientoDelMes[];
 }
 
+export interface Resumen {
+  nombre: string; // vacío si no se configuró el titular
+  total_centimos: number;
+  limite_centimos: number | null;
+  promedio_dia_centimos: number;
+  dias: { fecha: string; centimos: number }[]; // los últimos 7; el último es hoy
+  mayor_hoy: MovimientoDelMes | null;
+  medios: (Pick<Movimiento, "fuente" | "tarjeta" | "detalle"> & { centimos: number })[];
+  comercios: { nombre: string; compras: number; centimos: number }[];
+  ultimos: MovimientoDelMes[];
+}
+
 export interface Presupuesto {
   mes: string;
   gastado_centimos: number;
@@ -116,6 +128,7 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
 
 export const api = {
   categorias: () => pedir<Categoria[]>("/categorias"),
+  resumen: () => pedir<Resumen>("/resumen"),
   mes: (mes: string) => pedir<Mes>(`/movimientos?mes=${mes}`),
   presupuesto: (mes: string) => pedir<Presupuesto>(`/presupuesto?mes=${mes}`),
   guardarPresupuesto: (presupuesto: PresupuestoNuevo) =>

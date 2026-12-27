@@ -51,6 +51,9 @@ export function nombreMes(mes: string, hoy: string): string {
 export const mesCorto = (mes: string) =>
   texto(`${mes}-01`, { month: "short" }).replace(".", "");
 
+/** "L" para lunes. */
+export const inicialDia = (fecha: string) => texto(fecha, { weekday: "narrow" });
+
 /** "Hoy", "Ayer" o "Jueves 24". */
 export function nombreDia(fecha: string, hoy: string): string {
   const dias = (Date.parse(hoy) - Date.parse(fecha)) / 86_400_000;
@@ -78,10 +81,17 @@ export function cuando(fecha: string, hoy: string): string {
 
 const FUENTES: Record<string, string> = { bcp: "BCP", io: "iO", yape: "Yape" };
 
-export function medio(m: Movimiento): string {
+export function medio(m: Pick<Movimiento, "fuente" | "tarjeta" | "detalle">): string {
   if (m.fuente === "manual") return m.detalle ?? "A mano";
   const nombre = FUENTES[m.fuente] ?? m.fuente;
   return m.tarjeta ? `${nombre} ····${m.tarjeta}` : nombre;
+}
+
+/** "Buenas tardes", según una hora como "13:05". */
+export function saludo(hora: string): string {
+  const h = Number(hora.slice(0, 2));
+  if (h >= 5 && h < 12) return "Buenos días";
+  return h >= 12 && h < 19 ? "Buenas tardes" : "Buenas noches";
 }
 
 /** El monto original si no es en soles: "US$ 3.95". */
