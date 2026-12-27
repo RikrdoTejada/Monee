@@ -1,4 +1,4 @@
-"""API que usa la app. Los montos viajan en céntimos para no perder precisión.
+"""API y archivos de la app. Los montos viajan en céntimos para no perder precisión.
 
 Uso: python -m monee.api
 
@@ -6,6 +6,7 @@ No pide contraseña: debe quedar accesible solo desde tu red privada.
 
 Variables de entorno: MONEE_DATOS y MONEE_TITULAR, igual que el worker, y
   MONEE_HOST       dirección donde escucha (por defecto, 127.0.0.1)
+  MONEE_APP        carpeta de la app compilada; sin ella solo responde la API
 """
 
 import os
@@ -18,6 +19,7 @@ from typing import Annotated, Literal
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 from . import consultas
@@ -142,7 +144,20 @@ class CuotasEntrada(BaseModel):
     numero: Annotated[int, Field(ge=1, le=36)]
 
 
-def crear_app(ruta: Path, titular: str = "") -> FastAPI:
+class ArchivosApp(StaticFiles):
+    """Hace que el teléfono pida la versión nueva después de actualizar el servidor."""
+
+    async def get_response(self, path, scope):
+        respuesta = await super().get_response(path, scope)
+        # Vite cambia el nombre de cada archivo de assets/ cuando cambia su contenido.
+        fijo = path.startswith("assets/") and respuesta.status_code == 200
+        respuesta.headers["Cache-Control"] = (
+            "public, max-age=31536000, immutable" if fijo else "no-cache"
+        )
+        return respuesta
+
+
+def crear_app(ruta: Path, titular: str = "", carpeta_app: str = "") -> FastAPI:
     app = FastAPI(title="Monee")
 
     def abrir() -> Iterator[tuple[Almacen, Clasificador]]:
@@ -263,6 +278,8 @@ def crear_app(ruta: Path, titular: str = "") -> FastAPI:
             PagoTarjeta(emisor, entrada.monto, entrada.moneda, _en_lima(entrada.fecha))
         )
 
+    if carpeta_app:
+        app.mount("/", ArchivosApp(directory=carpeta_app, html=True))  # después de /api
     return app
 
 
@@ -325,7 +342,11 @@ if __name__ == "__main__":
     datos = Path(os.environ.get("MONEE_DATOS", "datos"))
     datos.mkdir(parents=True, exist_ok=True)
     uvicorn.run(
-        crear_app(datos / "monee.db", os.environ.get("MONEE_TITULAR", "")),
+        crear_app(
+            datos / "monee.db",
+            os.environ.get("MONEE_TITULAR", ""),
+            os.environ.get("MONEE_APP", ""),
+        ),
         host=os.environ.get("MONEE_HOST", "127.0.0.1"),
         port=8000,
     )

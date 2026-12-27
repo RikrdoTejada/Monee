@@ -1,5 +1,5 @@
 x-monee: &monee
-  build: ./backend
+  build: .
   image: monee
   init: true  # permite que el contenedor se detenga al instante
   restart: unless-stopped
@@ -32,4 +32,4 @@ services:
     volumes:
       - ./datos:/datos
     ports:
-      - "127.0.0.1:8000:8000"  # solo este servidor: la API no pide contraseña
+      - "127.0.0.1:8000:8000"  # solo este servidor: Monee no pide contraseña

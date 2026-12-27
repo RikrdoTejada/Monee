@@ -191,3 +191,18 @@ def test_oculta_lo_anterior_al_primer_dia(api, almacen):
     assert visibles() == (1, 4250)  # en noviembre queda lo escrito a mano
     almacen.empezar_en(date(2026, 11, 1))
     assert visibles() == (2, 5050)
+
+
+def test_sirve_la_app_junto_a_la_api(tmp_path):
+    carpeta = tmp_path / "app"
+    (carpeta / "assets").mkdir(parents=True)
+    (carpeta / "index.html").write_text("Monee")
+    (carpeta / "assets" / "app-abc.js").write_text("1")
+    cliente = TestClient(crear_app(tmp_path / "monee.db", carpeta_app=str(carpeta)))
+
+    inicio = cliente.get("/")
+    assert (inicio.text, inicio.headers["cache-control"]) == ("Monee", "no-cache")
+    assert "immutable" in cliente.get("/assets/app-abc.js").headers["cache-control"]
+    assert cliente.get("/api/categorias").status_code == 200
+    assert cliente.get("/api/no-existe").status_code == 404
+    assert cliente.get("/monee.db").status_code == 404
