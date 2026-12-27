@@ -68,7 +68,8 @@ export function cuando(fecha: string, hoy: string): string {
     relativo === "Hoy" || relativo === "Ayer"
       ? relativo.toLowerCase()
       : diaCorto(dia);
-  return `${nombre}, ${fecha.slice(11, 16)}`;
+  const hora = fecha.slice(11, 16);
+  return hora === "00:00" ? nombre : `${nombre}, ${hora}`; // iO no siempre da la hora
 }
 
 const FUENTES: Record<string, string> = { bcp: "BCP", io: "iO", yape: "Yape" };

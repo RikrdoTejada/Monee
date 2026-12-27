@@ -9,11 +9,13 @@ _LECTORES = {modulo.REMITENTE: modulo.leer for modulo in (bcp, tarjeta_io, yape)
 REMITENTES = tuple(_LECTORES)
 
 
-def leer_correo(correo: Correo) -> Lectura:
+def leer_correo(correo: Correo, clave_io: str = "") -> Lectura:
     lector = _LECTORES.get(correo.remitente)
     if lector is None:
         return Lectura(ignorado="remitente que Monee no sigue")
     try:
+        if lector is tarjeta_io.leer:
+            return lector(correo, clave_io)
         return lector(correo)
     except FormatoDesconocido as error:
         return Lectura(error=str(error))

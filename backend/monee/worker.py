@@ -8,6 +8,7 @@ Variables de entorno:
   MONEE_INTERVALO  segundos entre revisiones (por defecto, 300)
   MONEE_COPIAS     carpeta para la copia diaria de la base (sin ella no se hacen copias)
   MONEE_TITULAR    tu nombre completo; los pagos a ti mismo no cuentan como gasto
+  MONEE_CLAVE_IO   clave de los PDF de iO; sin ella no se leen las compras del estado de cuenta
 """
 
 import logging
@@ -43,15 +44,19 @@ def main(argumentos: list[str]) -> int:
         registro.error("Configuración incompleta: %r", error)
         return 2
 
-    almacen = Almacen(datos / "monee.db")
+    almacen = Almacen(datos / "monee.db", os.environ.get("MONEE_CLAVE_IO", ""))
     almacen.empezar_en(inicio.date())
     if releidos := almacen.releer_pendientes():  # quizá esta versión entiende más correos
-        registro.info("Correos por revisar leídos de nuevo: %s", dict(releidos))
+        registro.info("Correos pendientes leídos de nuevo: %s", dict(releidos))
+    avisados: set[str] = set()
     bcrp = Bcrp()
     copias = os.environ.get("MONEE_COPIAS")
     clasificador = Clasificador(almacen, os.environ.get("MONEE_TITULAR", ""))
     while True:
         gmail_bien = _revisar(gmail, almacen, inicio)
+        for motivo in set(almacen.pdf_sin_leer()) - avisados:
+            registro.warning("No se leyeron compras de un estado de cuenta de iO: %s", motivo)
+            avisados.add(motivo)
         _clasificar(clasificador)
         cambio_bien = _convertir(bcrp, almacen)
         copia_bien = _copiar(almacen, Path(copias)) if copias else True

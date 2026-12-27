@@ -139,7 +139,9 @@ Para cada tarjeta indicas la línea, los días de cierre y pago, y la deuda que 
 banco. Desde ahí Monee suma las compras y resta los pagos. Si se desvía, vuelve a guardar la
 tarjeta con la deuda correcta.
 
-- **iO:** los pagos y el estado de cuenta se leen del correo.
+- **iO:** los pagos y el estado de cuenta se leen del correo. Para leer también las compras del
+  PDF, define `MONEE_CLAVE_IO` con tu DNI antes de iniciar el worker. Las que ya llegaron por
+  correo no se repiten. El PDF solo da el día, así que esas compras no muestran la hora.
 - **BCP:** lo que toca pagar es un estimado y el pago se registra a mano, hasta tener ejemplos
   de esos correos.
 - Una compra en cuotas ocupa la línea completa y se cobra por partes desde el primer cierre.

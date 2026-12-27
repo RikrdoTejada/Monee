@@ -1,7 +1,7 @@
 """Tipos que comparten los lectores y el resto de la aplicación."""
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from enum import StrEnum
 
@@ -23,6 +23,11 @@ class Movimiento:
     operacion: str | None = None  # el reporte de Yape no la incluye
     tarjeta: str | None = None  # últimos cuatro dígitos
     detalle: str | None = None
+
+    @property
+    def sin_hora(self) -> bool:
+        """El estado de cuenta de iO solo da el día; se guarda como medianoche."""
+        return self.fecha.time() == time()
 
 
 @dataclass(frozen=True)
@@ -49,11 +54,13 @@ class Lectura:
 
     - Con `movimientos`: se entendió.
     - Con `tarjeta`: trae pagos o un estado de cuenta, que no son gastos.
+    - Con `nota`: qué pasó con el PDF de un estado de cuenta.
     - Con `ignorado`: se entendió y no es un gasto.
     - Con `error`: va a "Por revisar". Nunca se descarta en silencio.
     """
 
     movimientos: tuple[Movimiento, ...] = ()
     tarjeta: tuple[PagoTarjeta | EstadoCuenta, ...] = ()
+    nota: str | None = None
     ignorado: str | None = None
     error: str | None = None
