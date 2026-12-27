@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Agregar, Editar } from "./Agregar";
-import { api } from "./api";
+import { api, type Emisor } from "./api";
 import { Aviso } from "./Aviso";
+import { EditarTarjeta, PagarTarjeta } from "./EditarTarjeta";
 import { hoyEnLima } from "./formato";
 import { Gasto } from "./Gasto";
 import { Inicio } from "./Inicio";
 import { Navegacion } from "./Navegacion";
 import { PorRevisar } from "./PorRevisar";
+import { Tarjetas } from "./Tarjetas";
 import { usarDatos } from "./usarDatos";
 
 /** La pantalla vive en la dirección (#inicio/2026-12, #revisar/12) para que "atrás" funcione. */
@@ -19,6 +21,8 @@ function usarRuta(): string[] {
   }, []);
   return hash.slice(1).split("/");
 }
+
+const esEmisor = (texto?: string): texto is Emisor => texto === "bcp" || texto === "io";
 
 export function App() {
   const [pantalla, parte] = usarRuta();
@@ -43,6 +47,11 @@ export function App() {
     );
   }
   if (pantalla === "agregar") return <Agregar categorias={categorias.valor} />;
+  if (pantalla === "tarjetas") {
+    return <Tarjetas navegacion={<Navegacion actual="tarjetas" pendientes={cantidad} />} />;
+  }
+  if (pantalla === "tarjeta" && esEmisor(parte)) return <EditarTarjeta emisor={parte} />;
+  if (pantalla === "pagar" && esEmisor(parte)) return <PagarTarjeta emisor={parte} />;
   if (pantalla === "editar" && parte) {
     return <Editar key={parte} id={Number(parte)} categorias={categorias.valor} />;
   }

@@ -3,7 +3,7 @@ import { api, type Categoria, type Movimiento } from "./api";
 import { Aviso } from "./Aviso";
 import { Barra, volver } from "./Barra";
 import { Descripcion } from "./Descripcion";
-import { cuando, hoyEnLima, medio, monto, original } from "./formato";
+import { cuando, hoyEnLima, medio, monto, original, tono } from "./formato";
 import { Opciones } from "./Opciones";
 import { usarDatos } from "./usarDatos";
 
@@ -62,7 +62,7 @@ export function Gasto({ id, categorias, alCambiar }: Props) {
       <Barra titulo={TITULOS[m.tipo]} volver="Volver" />
       <main className="contenido margen">
         <h2 className="comercio">{m.contraparte}</h2>
-        <div className="total">
+        <div className={`total ${tono(m)}`}>
           {m.centimos_pen === null ? original(m) : monto(m.centimos_pen)}
         </div>
         <p className="nota">{equivalencia(m)}</p>

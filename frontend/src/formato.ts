@@ -56,6 +56,10 @@ export function nombreDia(fecha: string, hoy: string): string {
   return `${semana[0]!.toUpperCase()}${semana.slice(1)} ${Number(fecha.slice(8))}`;
 }
 
+/** "5 ene" */
+export const diaCorto = (fecha: string) =>
+  `${Number(fecha.slice(8, 10))} ${mesCorto(fecha.slice(0, 7))}`;
+
 /** "ayer, 19:05" o "24 dic, 10:16". */
 export function cuando(fecha: string, hoy: string): string {
   const dia = fecha.slice(0, 10);
@@ -63,7 +67,7 @@ export function cuando(fecha: string, hoy: string): string {
   const nombre =
     relativo === "Hoy" || relativo === "Ayer"
       ? relativo.toLowerCase()
-      : `${Number(dia.slice(8))} ${mesCorto(dia.slice(0, 7))}`;
+      : diaCorto(dia);
   return `${nombre}, ${fecha.slice(11, 16)}`;
 }
 
@@ -78,3 +82,14 @@ export function medio(m: Movimiento): string {
 /** El monto original si no es en soles: "US$ 3.95". */
 export const original = (m: Movimiento) =>
   m.moneda === "PEN" ? null : `${m.moneda === "USD" ? "US$" : m.moneda} ${monto(m.centimos)}`;
+
+/**
+ * Clase CSS con el color del monto: verde si entra dinero, rojo si es un gasto (aunque falte
+ * revisarlo) y gris si no cuenta.
+ */
+export function tono(m: Movimiento): "entra" | "sale" | "apagado" {
+  // La API también marca los ingresos como "no_cuenta", así que van primero.
+  if (m.tipo === "ingreso") return "entra";
+  if (m.estado === "no_cuenta") return "apagado";
+  return m.tipo === "devolucion" ? "entra" : "sale";
+}

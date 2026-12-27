@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { api, type Categoria, type MovimientoDelMes } from "./api";
 import { Aviso } from "./Aviso";
-import { hoyEnLima, monto, nombreDia, nombreMes, original, sumarMeses } from "./formato";
+import { hoyEnLima, monto, nombreDia, nombreMes, original, sumarMeses, tono } from "./formato";
 import { GraficoDelMes } from "./GraficoDelMes";
 import { Icono } from "./Icono";
 import { usarDatos } from "./usarDatos";
@@ -89,7 +89,7 @@ function Fila({ m, categoria }: { m: MovimientoDelMes; categoria: string | undef
         </span>
         {m.descripcion && <span className="nota descripcion">{m.descripcion}</span>}
       </span>
-      <span className={m.estado === "no_cuenta" ? "monto apagado" : "monto"}>{montoDe(m)}</span>
+      <span className={`monto ${tono(m)}`}>{montoDe(m)}</span>
     </>
   );
   return (
