@@ -23,4 +23,4 @@
   box-shadow: 0 6px 18px #14201a4d;
 }
 .flotante svg { width: 28px; height: 28px; stroke-width: 2.4; }
-.contenido:has(+ .navegacion)::after { content: ""; display: block; height: 88px; } /* que no tape lo último */
+.contenido:has(+ .navegacion .flotante)::after { content: ""; display: block; height: 88px; } /* que no tape lo último */
