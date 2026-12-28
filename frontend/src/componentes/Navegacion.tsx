@@ -15,11 +15,9 @@ interface Props {
 }
 
 export function Navegacion({ actual, pendientes }: Props) {
-  // Al revisar, el botón flotante taparía los de la tarjeta.
-  const revisando = actual === "revisar" && pendientes > 0;
   return (
     <nav className="navegacion" aria-label="Principal">
-      {!revisando && (
+      {actual === "inicio" && (
         <a className="flotante" href="#agregar" aria-label="Agregar gasto">
           <Icono nombre="agregar" />
         </a>

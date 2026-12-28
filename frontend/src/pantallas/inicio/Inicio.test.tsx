@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { App } from "@/App";
 import { delMes, servidor, simularServidor } from "@/pruebas/servidor";
@@ -45,4 +45,16 @@ test("la frase nueva nunca repite la anterior", () => {
   const primera = otraFrase(undefined, 0);
   expect(otraFrase(primera, 0)).not.toBe(primera);
   expect(otraFrase(primera, 0.999)).toBeTruthy();
+});
+
+test("el botón para agregar solo está en Inicio", async () => {
+  const boton = () => screen.queryByRole("link", { name: "Agregar gasto" });
+  servidor.pendientes = [];
+  render(<App />);
+  await screen.findByText("Últimos movimientos");
+  expect(boton()).not.toBeNull();
+  location.hash = "#revisar";
+  fireEvent(window, new HashChangeEvent("hashchange"));
+  await screen.findByRole("heading", { name: "Por revisar" });
+  expect(boton()).toBeNull();
 });
