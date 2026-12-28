@@ -1,8 +1,13 @@
 """Lecturas que combinan movimientos, categorías y tipo de cambio."""
 
 import sqlite3
+from datetime import date, datetime
+from email.parser import BytesHeaderParser
+from email.utils import parsedate_to_datetime
 from typing import Any
 
+from ..dominio.tiempo import LIMA
+from ..lectores import yape
 from .sql import CENTIMOS_PEN, EN_PERIODO
 
 _MOVIMIENTOS = f"""
@@ -67,6 +72,25 @@ def monto_cuota(total: int, cuotas: int, cuota: int) -> int:
 
 def movimiento(db: sqlite3.Connection, id_movimiento: int) -> sqlite3.Row | None:
     return db.execute(f"{_MOVIMIENTOS} WHERE m.id = ?", (id_movimiento,)).fetchone()
+
+
+def ultimo_reporte_yape(db: sqlite3.Connection) -> date | None:
+    """El día en que llegó el último historial de Yape que se pudo leer."""
+    filas = db.execute(
+        """SELECT original FROM correos WHERE remitente = ? AND estado = 'leido'
+           AND lower(asunto) LIKE '%historial de movimientos%'""",
+        (yape.REMITENTE,),
+    )
+    dias = (_dia_de_llegada(fila["original"]) for fila in filas)
+    return max((dia for dia in dias if dia), default=None)
+
+
+def _dia_de_llegada(original: bytes) -> date | None:
+    try:
+        fecha: datetime = parsedate_to_datetime(BytesHeaderParser().parsebytes(original)["Date"])
+    except (TypeError, ValueError):  # no trae fecha o no se entiende
+        return None
+    return fecha.astimezone(LIMA).date()
 
 
 def _suma(m: dict[str, Any], centimos: int | None) -> int:

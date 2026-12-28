@@ -40,6 +40,9 @@ Puedes poner un límite para todo el mes y otro por categoría. Se repiten cada 
 rigen desde el mes en curso y los anteriores conservan los suyos. Lo que falta revisar ya cuenta en
 el total, pero no en una categoría.
 
+Inicio avisa cuando ya usaste el 80% de un límite. También recuerda enviar el reporte de Yape si el
+último llegó hace 7 días o más.
+
 ## Tendencias
 
 Muestra los últimos 6 meses u 8 semanas, desde la primera con gastos. El periodo en curso se compara
