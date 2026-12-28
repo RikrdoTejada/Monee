@@ -7,6 +7,7 @@ import {
   diasDelMes, horaEnLima, hoyEnLima, inicialDia, medio, monto, nombreMes, saludo,
 } from "@/utiles/formato";
 import { usarDatos } from "@/utiles/usarDatos";
+import { Avisos } from "./Avisos";
 import { usarFrase } from "./frases";
 
 interface Props {
@@ -18,6 +19,10 @@ export function Inicio({ categorias, navegacion }: Props) {
   const hoy = hoyEnLima();
   const frase = usarFrase();
   const { valor, error, recargar } = usarDatos("resumen", api.resumen);
+  const mes = hoy.slice(0, 7);
+  const presupuesto = usarDatos(mes, () => api.presupuesto(mes));
+  // Se espera a los avisos para que no empujen lo que ya se ve.
+  const listo = presupuesto.valor !== null || presupuesto.error;
   const nombres = new Map(categorias.map((c) => [c.id, c.nombre]));
 
   return (
@@ -27,9 +32,13 @@ export function Inicio({ categorias, navegacion }: Props) {
           <h1>{saludo(horaEnLima())}{valor?.nombre && `, ${valor.nombre}`}</h1>
           <p>{frase}</p>
         </header>
-        {!valor && <Aviso error={error} alReintentar={() => void recargar()} />}
-        {valor && (
+        {!(valor && listo) && <Aviso error={error} alReintentar={() => void recargar()} />}
+        {valor && listo && (
           <>
+            <Avisos
+              presupuesto={presupuesto.valor} nombres={nombres}
+              ultimoReporteYape={valor.ultimo_reporte_yape} hoy={hoy}
+            />
             <Carrusel nombre="Resumen">
               <DelMes r={valor} hoy={hoy} />
               <DeHoy r={valor} />

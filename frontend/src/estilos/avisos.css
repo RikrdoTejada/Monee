@@ -1,0 +1,5 @@
+.avisos { margin: 0 20px 14px; padding: 4px 16px; border-radius: 20px; background: #ffd9cb; color: #3d1005; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.avisos li { display: flex; align-items: center; min-height: 44px; padding: 6px 0; }
+.avisos li + li { border-top: 1px solid #f3b19b; }
+.avisos a { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 1; min-height: 32px; color: inherit; text-decoration: none; }
+.avisos a::after { content: "›"; font-size: 22px; line-height: 1; }

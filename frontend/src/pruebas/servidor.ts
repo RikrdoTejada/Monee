@@ -1,6 +1,6 @@
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
-import type { Movimiento, MovimientoDelMes, Pendiente, Resumen } from "@/api";
+import type { Movimiento, MovimientoDelMes, Pendiente, Presupuesto, Resumen } from "@/api";
 
 export const base: Movimiento = {
   id: 1, tipo: "gasto", centimos: 3850, moneda: "PEN", centimos_pen: 3850,
@@ -17,6 +17,7 @@ interface Servidor {
   falla: boolean;
   detalle: Movimiento;
   resumen: Resumen;
+  presupuesto: Presupuesto;
   guardados: [ruta: string, cuerpo: unknown][];
 }
 
@@ -32,6 +33,11 @@ export function simularServidor() {
       nombre: "Ana", total_centimos: 3850, limite_centimos: null, promedio_dia_centimos: 154,
       dias: Array.from({ length: 7 }, (_, i) => ({ fecha: `2026-12-${19 + i}`, centimos: i * 100 })),
       mayor_hoy: null, medios: [], comercios: [], ultimos: [],
+      ultimo_reporte_yape: null,
+    };
+    servidor.presupuesto = {
+      mes: "2026-12", gastado_centimos: 3850, limite_centimos: null, por_revisar_centimos: 0,
+      categorias: [],
     };
     servidor.guardados = [];
     servidor.pendientes = [
@@ -64,6 +70,7 @@ export function simularServidor() {
       }
       if (ruta.endsWith("/por-revisar")) return Response.json(servidor.pendientes);
       if (ruta.endsWith("/resumen")) return Response.json(servidor.resumen);
+      if (ruta.includes("/presupuesto")) return Response.json(servidor.presupuesto);
       if (ruta.endsWith("/movimientos/1")) return Response.json(servidor.detalle);
       const mes = ruta.slice(-7);
       return Response.json({ mes, total_centimos: 3850, limite_centimos: null, movimientos: [delMes({})] });

@@ -4,6 +4,7 @@ import { Aviso } from "@/componentes/Aviso";
 import { Barra } from "@/componentes/Barra";
 import { Campo, Formulario } from "@/componentes/Formulario";
 import { diasDelMes, enCentimos, enSoles, hoyEnLima, leerMonto, monto, nombreMes } from "@/utiles/formato";
+import { estaCerca } from "@/utiles/limites";
 import { usarDatos } from "@/utiles/usarDatos";
 
 interface Props {
@@ -99,16 +100,17 @@ function General({ p, hoy }: { p: Datos; hoy: string }) {
 
 function Limite({ nombre, gastado, limite }: { nombre: string; gastado: number; limite: number }) {
   const uso = (gastado / limite) * 100;
+  const cerca = estaCerca(gastado, limite);
   const queda = limite - gastado;
   return (
     <li className="limite">
       <div className="linea">
         <span className="nombre">{nombre}</span>
-        <span className={uso >= 90 ? "nota pendiente" : "nota"}>
+        <span className={cerca ? "nota pendiente" : "nota"}>
           {queda < 0 ? `te pasaste ${monto(-queda)}` : `quedan ${monto(queda)}`} de {monto(limite)}
         </span>
       </div>
-      <div className={uso >= 90 ? "uso cerca" : "uso"} aria-hidden="true">
+      <div className={cerca ? "uso cerca" : "uso"} aria-hidden="true">
         <div style={{ width: `${Math.min(100, Math.max(0, uso))}%` }} />
       </div>
     </li>

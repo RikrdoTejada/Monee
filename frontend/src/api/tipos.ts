@@ -48,6 +48,7 @@ export interface Resumen {
   medios: (Pick<Movimiento, "fuente" | "tarjeta" | "detalle"> & { centimos: number })[];
   comercios: { nombre: string; compras: number; centimos: number }[];
   ultimos: MovimientoDelMes[];
+  ultimo_reporte_yape: string | null; // AAAA-MM-DD
 }
 
 export interface Regla {

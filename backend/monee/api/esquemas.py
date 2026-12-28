@@ -97,6 +97,7 @@ class ResumenSalida(BaseModel):
     medios: list[MedioSalida] = Field(description="Los 3 con más gasto en el mes")
     comercios: list[ComercioSalida] = Field(description="Los 5 con más compras en el mes")
     ultimos: list[MovimientoDelMes]
+    ultimo_reporte_yape: date | None = Field(description="El día en que llegó el último")
 
 
 class CategoriaDelMes(BaseModel):
