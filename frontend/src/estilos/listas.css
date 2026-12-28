@@ -1,5 +1,5 @@
 .grupo, .limites, .en-cuotas { margin: 12px; padding: 2px 16px 6px; border-radius: 24px; background: var(--superficie); }
-.margen :is(.limites, .en-cuotas) { margin: 12px 0 0; }
+.margen :is(.grupo, .limites, .en-cuotas) { margin: 12px 0 0; }
 :is(.grupo, .en-cuotas) li + li .fila { border-top: 1px solid var(--linea); }
 .titulo-grupo {
   display: flex; justify-content: space-between; padding: 14px 0 5px;

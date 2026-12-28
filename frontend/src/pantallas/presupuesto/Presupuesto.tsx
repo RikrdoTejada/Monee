@@ -167,7 +167,7 @@ function Limites({ categorias, inicial }: { categorias: Categoria[]; inicial: Da
       </p>
       <p className="nota ayuda">
         Deja vacío lo que no quieras limitar. Los límites se repiten cada mes y los meses anteriores
-        no cambian.
+        no cambian. También puedes <a href="#categorias">editar las categorías</a>.
       </p>
     </Formulario>
   );

@@ -99,7 +99,10 @@ function PorCategoria({ serie, elegido, categorias, categoria, alElegir }: Props
   const filas = [{ id: null, nombre: "Todo" }, ...conGasto];
   return (
     <section className="hoja por-categoria">
-      <h2>Por categoría</h2>
+      <div className="linea">
+        <h2>Por categoría</h2>
+        <a className="accion" href="#categorias">Editar</a>
+      </div>
       <ul>
         {filas.map(({ id, nombre }) => (
           <li key={id ?? "todo"}>

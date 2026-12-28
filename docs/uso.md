@@ -13,6 +13,13 @@ python -m monee.revisar
 En el servidor: `docker compose exec worker python -m monee.revisar`. Monee recuerda cada
 respuesta: en un comercio la aplica la próxima vez y en una persona la usa como sugerencia.
 
+Para cambiar las categorías, entra a Tendencias y toca **Editar**. Cada una muestra sus comercios:
+
+- Los que aprendió de tus respuestas comparan el nombre completo. Los que agregas tú se aplican a
+  todo comercio que contenga ese texto. Si coinciden los dos, gana el aprendido.
+- Mover u olvidar un comercio solo afecta a los próximos gastos.
+- Al borrar una categoría eliges cuál recibe sus gastos y comercios. Su límite se pierde.
+
 ## Tarjetas de crédito
 
 Para cada tarjeta indicas la línea, los días de cierre y pago, y la deuda que muestra hoy el

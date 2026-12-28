@@ -19,6 +19,23 @@ class CategoriaSalida(BaseModel):
     nombre: str
 
 
+class CategoriaNueva(BaseModel):
+    nombre: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)
+    ]
+
+
+class ReglaNueva(BaseModel):
+    texto: Texto = Field(description="Se aplica a los comercios que contengan estas palabras")
+    categoria_id: int
+
+
+class Regla(BaseModel):
+    texto: str
+    exacta: bool = Field(description="True si la aprendió de una respuesta; compara todo el nombre")
+    categoria_id: int
+
+
 class MovimientoSalida(BaseModel):
     id: int
     tipo: Tipo

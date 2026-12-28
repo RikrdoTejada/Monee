@@ -1,6 +1,6 @@
 import type {
   Categoria, Emisor, GastoNuevo, Mes, Movimiento, PagoNuevo, Pendiente, Presupuesto, PresupuestoNuevo,
-  Resumen, Tarjeta, TarjetaNueva, Tendencias,
+  Regla, Resumen, Tarjeta, TarjetaNueva, Tendencias,
 } from "./tipos";
 
 const enviar = (method: "POST" | "PUT", cuerpo: unknown): RequestInit => ({
@@ -9,14 +9,33 @@ const enviar = (method: "POST" | "PUT", cuerpo: unknown): RequestInit => ({
   body: JSON.stringify(cuerpo),
 });
 
+export class ErrorApi extends Error {
+  constructor(readonly estado: number) {
+    super(`La API respondió ${estado}`);
+  }
+}
+
 async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
   const respuesta = await fetch(`/api${ruta}`, opciones);
-  if (!respuesta.ok) throw new Error(`La API respondió ${respuesta.status}`);
+  if (!respuesta.ok) throw new ErrorApi(respuesta.status);
   return respuesta.status === 204 ? (undefined as T) : respuesta.json();
 }
 
 export const api = {
   categorias: () => pedir<Categoria[]>("/categorias"),
+  crearCategoria: (nombre: string) =>
+    pedir<Categoria>("/categorias", enviar("POST", { nombre })),
+  renombrarCategoria: (id: number, nombre: string) =>
+    pedir<void>(`/categorias/${id}`, enviar("PUT", { nombre })),
+  /** Sus gastos y reglas pasan a `destino`. */
+  borrarCategoria: (id: number, destino: number) =>
+    pedir<void>(`/categorias/${id}?destino=${destino}`, { method: "DELETE" }),
+  reglas: () => pedir<Regla[]>("/reglas"),
+  agregarRegla: (texto: string, categoria: number) =>
+    pedir<void>("/reglas", enviar("POST", { texto, categoria_id: categoria })),
+  moverRegla: (regla: Regla) => pedir<void>("/reglas", enviar("PUT", regla)),
+  quitarRegla: ({ texto, exacta }: Regla) =>
+    pedir<void>(`/reglas?${new URLSearchParams({ texto, exacta: String(exacta) })}`, { method: "DELETE" }),
   resumen: () => pedir<Resumen>("/resumen"),
   tendencias: () => pedir<Tendencias>("/tendencias"),
   mes: (mes: string) => pedir<Mes>(`/movimientos?mes=${mes}`),
