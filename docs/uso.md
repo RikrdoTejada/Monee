@@ -13,6 +13,9 @@ python -m monee.revisar
 En el servidor: `docker compose exec worker python -m monee.revisar`. Monee recuerda cada
 respuesta: en un comercio la aplica la próxima vez y en una persona la usa como sugerencia.
 
+En Por revisar puedes indicar también la descripción y las cuotas; todo se guarda junto. Las
+categorías que no caben en tres filas están en el menú **Otras categorías**.
+
 Para cambiar las categorías, entra a Tendencias y toca **Editar**. Cada una muestra sus comercios:
 
 - Los que aprendió de tus respuestas comparan el nombre completo. Los que agregas tú se aplican a

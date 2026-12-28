@@ -7,13 +7,24 @@
   scroll-snap-align: center; scroll-snap-stop: always; scrollbar-width: none;
 }
 .ficha article { display: flex; flex-direction: column; min-height: 100%; padding: 16px 20px; }
-.ficha h2 { overflow: hidden; flex: none; font-size: 21px; text-overflow: ellipsis; white-space: nowrap; }
+.ficha h2 { flex: none; font-size: 21px; line-height: 1.2; overflow-wrap: anywhere; }
 .ficha .cifra { flex: none; margin: 1px 0 3px; font-size: 44px; }
-.ficha .opciones { padding-top: 14px; }
 .ficha .opcion { background: var(--clara); font-weight: 600; }
 .ficha .opcion[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
-.ficha .descripcion-nueva { width: 100%; margin-top: 10px; border-color: var(--tinta); background: var(--clara); color: inherit; }
-.ficha .descripcion-nueva::placeholder { color: inherit; opacity: 0.8; }
+.ficha .detalle { margin: 8px 0 0; }
+.ficha .detalle div { min-height: 40px; border-color: color-mix(in srgb, var(--tinta) 18%, transparent); }
+.ficha .detalle dt { white-space: nowrap; }
+.ficha .detalle dt, .ficha .detalle select { color: inherit; }
+.ficha .detalle dd:has(input) { flex: 1; min-width: 0; }
+.ficha .detalle input { width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: 500 16px "Onest", sans-serif; text-align: right; }
+.ficha .detalle input::placeholder { color: inherit; opacity: 0.8; }
+.ficha h3 { margin: 12px 0 8px; font-size: 15px; }
+/* El margen deja sitio al borde de enfoque sin mostrar la cuarta fila. */
+.ficha .tres-filas { flex: none; overflow: hidden; max-height: calc(3 * 44px + 2 * 8px + 2 * 4px); margin: -4px; padding: 4px; }
+.ficha .oculta { visibility: hidden; }
+.ficha .otras { flex: none; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 14px; border: 1px solid var(--tinta); border-radius: 22px; background: none; color: inherit; font: 600 16px "Onest", sans-serif; }
+.ficha .otras.elegida { background: var(--tinta); color: var(--papel); }
+.ficha .otras option { background: #fff; color: var(--texto); }
 .ficha :focus-visible { outline-color: var(--tinta); }
 .ficha { background: var(--papel); color: var(--tinta); }
 .amarilla { --papel: #ffd24a; --tinta: #2b2100; --clara: #ffe594; }

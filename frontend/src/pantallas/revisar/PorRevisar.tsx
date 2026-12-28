@@ -1,10 +1,11 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { api, type Categoria, type Pendiente } from "@/api";
 import { masCentrada } from "@/componentes/Carrusel";
+import { admiteCuotas, Cuotas } from "@/componentes/Cuotas";
 import { LARGO_DESCRIPCION } from "@/componentes/Descripcion";
 import { Icono } from "@/componentes/Icono";
-import { Opciones } from "@/componentes/Opciones";
 import { cuando, hoyEnLima, medio, monto, original } from "@/utiles/formato";
+import { Categorias } from "./Categorias";
 
 interface Props {
   categorias: Categoria[];
@@ -17,6 +18,7 @@ interface Props {
 interface Respuesta {
   categoria: number | null;
   descripcion: string;
+  cuotas: number;
 }
 
 const COLORES = ["amarilla", "azul", "coral", "verde"];
@@ -60,7 +62,11 @@ export function PorRevisar({ categorias, pendientes, abierto, alCambiar, navegac
 
   const respuestaA = (p: Pendiente): Respuesta =>
     respuestas[p.movimiento.id] ??
-    { categoria: p.sugerencia_id, descripcion: p.movimiento.descripcion ?? "" };
+    {
+      categoria: p.sugerencia_id,
+      descripcion: p.movimiento.descripcion ?? "",
+      cuotas: p.movimiento.cuotas,
+    };
   const respuesta = respuestaA(actual);
 
   function pasarA(i: number) {
@@ -68,13 +74,14 @@ export function PorRevisar({ categorias, pendientes, abierto, alCambiar, navegac
   }
 
   async function guardar(categoria: number | null) {
-    const { id, descripcion: anterior } = actual!.movimiento;
+    const { id, descripcion: anterior, cuotas } = actual!.movimiento;
     const descripcion = respuesta.descripcion.trim();
     setGuardando(true);
     setError(false);
     try {
-      // Va primero: al clasificarlo, el gasto sale de esta lista.
+      // Van primero: al clasificarlo, el gasto sale de esta lista.
       if (descripcion !== (anterior ?? "")) await api.describir(id, descripcion);
+      if (respuesta.cuotas !== cuotas) await api.fijarCuotas(id, respuesta.cuotas);
       await api.clasificar(id, categoria);
       // La respuesta puede resolver otros gastos del mismo comercio: se vuelve a pedir la lista.
       await alCambiar();
@@ -157,25 +164,49 @@ function Ficha({ pendiente, categorias, respuesta, alResponder }: PropsFicha) {
   return (
     <article aria-label={m.contraparte}>
       <h2>{m.contraparte}</h2>
-      <p>{medio(m)} · {cuando(m.fecha, hoyEnLima())}</p>
       <div className="cifra">{montoDe(pendiente)}</div>
       <p>
         {m.tipo === "devolucion" && "Es una devolución: restará de la categoría. "}
         {explicacion(pendiente, sugerida)}
       </p>
-      <div className="abajo">
-        <Opciones
-          nombre="Categoría"
-          opciones={categorias.map((c) => [c.id, c.nombre])}
-          elegida={respuesta.categoria}
-          alElegir={(categoria) => alResponder({ ...respuesta, categoria })}
-        />
-        <input
-          className="descripcion-nueva" aria-label="Descripción" placeholder="Descripción (opcional)"
-          maxLength={LARGO_DESCRIPCION} autoComplete="off" value={respuesta.descripcion}
-          onChange={(e) => alResponder({ ...respuesta, descripcion: e.target.value })}
-        />
-      </div>
+      <dl className="detalle">
+        <div><dt>Fecha</dt><dd>{cuando(m.fecha, hoyEnLima())}</dd></div>
+        <div><dt>Medio de pago</dt><dd>{medio(m)}</dd></div>
+        {m.moneda !== "PEN" && (
+          <div>
+            <dt>Monto original</dt>
+            <dd>{original(m)}{m.centimos_pen === null && ", sin tipo de cambio"}</dd>
+          </div>
+        )}
+        {m.operacion && <div><dt>Operación</dt><dd>{m.operacion}</dd></div>}
+        {admiteCuotas(m) && (
+          <div>
+            <dt><label htmlFor={`cuotas-${m.id}`}>Cuotas</label></dt>
+            <dd>
+              <Cuotas
+                id={`cuotas-${m.id}`} valor={respuesta.cuotas}
+                alCambiar={(cuotas) => alResponder({ ...respuesta, cuotas })}
+              />
+            </dd>
+          </div>
+        )}
+        <div>
+          <dt><label htmlFor={`descripcion-${m.id}`}>Descripción</label></dt>
+          <dd>
+            <input
+              id={`descripcion-${m.id}`} placeholder="Opcional"
+              maxLength={LARGO_DESCRIPCION} autoComplete="off" value={respuesta.descripcion}
+              onChange={(e) => alResponder({ ...respuesta, descripcion: e.target.value })}
+            />
+          </dd>
+        </div>
+      </dl>
+      <h3>Categoría</h3>
+      <Categorias
+        categorias={categorias}
+        elegida={respuesta.categoria}
+        alElegir={(categoria) => alResponder({ ...respuesta, categoria })}
+      />
     </article>
   );
 }
