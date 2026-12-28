@@ -3,7 +3,8 @@
 ## Clasificar gastos
 
 Los comercios conocidos reciben su categoría solos. El resto queda por revisar, igual que los
-pagos a personas. Se clasifican en la app o desde la terminal:
+pagos a personas, que pueden ir a una categoría distinta cada vez. Un cobro con tarjeta a nombre de
+alguien también se pregunta siempre, y no aparece entre los comercios de Inicio. Se clasifican en la app o desde la terminal:
 
 ```powershell
 $env:MONEE_TITULAR = "Tu Nombre Completo"

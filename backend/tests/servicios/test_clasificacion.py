@@ -58,6 +58,25 @@ def test_distingue_personas_de_comercios():
 
 
 @pytest.mark.parametrize("nombre, esperado", [
+    ("EJEMPLO PRUEBA LUIS DAR", True),
+    ("EJEMPLO PRUEBA ANA", True),
+    ("DE LA PRUEBA EJEMPLO ANA", True),
+    ("Ana María Ejemplo", True),
+    ("EJEMPLO DEPRUEBA ALEXAN", True),  # recortado por el banco
+    ("EJEMPLO PRUEBA ALEXAN", False),  # más corto: no está recortado
+    ("POLLERIA DON LUIS", False),
+    ("BODEGA EJEMPLO ANA", False),
+    ("ANA EJEMPLO S.A.C.", False),
+    ("Ana Ejemplo", True),  # Yape no siempre oculta el apellido
+    ("EJEMPLO ANA", False),  # con dos palabras, el nombre va primero
+    ("PLAZA VEA CENTRO", False),
+    ("LUIS EJEMPLO 24 H", False),
+])
+def test_reconoce_cobros_con_tarjeta_a_nombre_de_una_persona(nombre, esperado):
+    assert es_persona(nombre) is esperado
+
+
+@pytest.mark.parametrize("nombre, esperado", [
     ("Juan Per*", True),
     ("PLIN-JUAN CARLOS PER", True),
     ("PLIN - JUAN CARLOS PEREZ GOMEZ", True),
@@ -67,6 +86,7 @@ def test_distingue_personas_de_comercios():
     ("PLIN-CARLOS PEREZ", False),
     ("PLIN-JUAN PER GOMEZ", False),
     ("JUAN PEREZ SAC", False),
+    ("JUAN PEREZ GOMEZ", False),  # un cobro con tarjeta no se descarta solo
 ])
 def test_reconoce_al_titular(nombre, esperado):
     assert es_titular(nombre, TITULAR) is esperado
@@ -100,8 +120,9 @@ def test_aprende_del_usuario_y_su_regla_gana_a_la_inicial(almacen, clasificador)
     }
 
 
-def test_una_persona_siempre_se_revisa_con_sugerencia(almacen, clasificador):
-    agregar(almacen, "Ana Eje*", "Ana Eje*")
+@pytest.mark.parametrize("nombre", ["Ana Eje*", "EJEMPLO PRUEBA ANA MAR"])
+def test_una_persona_siempre_se_revisa_con_sugerencia(almacen, clasificador, nombre):
+    agregar(almacen, nombre, nombre)
     salud = id_de(clasificador, "Salud")
     clasificador.clasificar(1, salud)
     assert clasificador.clasificar_pendientes() == {"por revisar": 1}
