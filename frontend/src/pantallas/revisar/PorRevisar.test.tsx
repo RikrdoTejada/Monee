@@ -67,3 +67,20 @@ test("la descripción se guarda antes de clasificar", async () => {
     ["/api/movimientos/1/categoria", { categoria_id: 1 }],
   ]);
 });
+
+test("muestra los datos del gasto y guarda las cuotas", async () => {
+  location.hash = "#revisar/1";
+  render(<App />);
+  const ficha = await tarjeta("TIENDA UNO");
+  ficha.getByText("25 dic, 19:05", { exact: false });
+  ficha.getByText("BCP ····1234");
+  ficha.getByText("555001");
+  fireEvent.click(ficha.getByRole("button", { name: "Compras" }));
+  fireEvent.change(ficha.getByLabelText("Cuotas"), { target: { value: "3" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar y seguir" }));
+  await tarjeta("Ana Eje*");
+  expect(servidor.guardados).toEqual([
+    ["/api/movimientos/1/cuotas", { numero: 3 }],
+    ["/api/movimientos/1/categoria", { categoria_id: 1 }],
+  ]);
+});

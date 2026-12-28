@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, type Categoria, type Movimiento } from "@/api";
 import { Aviso } from "@/componentes/Aviso";
 import { Barra, volver } from "@/componentes/Barra";
+import { admiteCuotas, Cuotas } from "@/componentes/Cuotas";
 import { Descripcion } from "@/componentes/Descripcion";
 import { Opciones } from "@/componentes/Opciones";
 import { cuando, hoyEnLima, medio, monto, original, tono } from "@/utiles/formato";
@@ -14,7 +15,6 @@ interface Props {
 }
 
 const TITULOS = { gasto: "Gasto", ingreso: "Ingreso", devolucion: "Devolución" };
-const CUOTAS = Array.from({ length: 36 }, (_, i) => i + 1);
 
 export function Gasto({ id, categorias, alCambiar }: Props) {
   const { valor: m, error: sinDatos, recargar } = usarDatos(`gasto ${id}`, () => api.movimiento(id));
@@ -56,7 +56,6 @@ export function Gasto({ id, categorias, alCambiar }: Props) {
       </div>
     );
   }
-  const conTarjeta = m.tipo === "gasto" && (m.fuente === "bcp" || m.fuente === "io");
   return (
     <div className="pantalla">
       <Barra titulo={TITULOS[m.tipo]} volver="Volver" />
@@ -70,19 +69,14 @@ export function Gasto({ id, categorias, alCambiar }: Props) {
           <div><dt>Fecha</dt><dd>{cuando(m.fecha, hoyEnLima())}</dd></div>
           <div><dt>Medio de pago</dt><dd>{medio(m)}</dd></div>
           {m.operacion && <div><dt>Operación</dt><dd>{m.operacion}</dd></div>}
-          {conTarjeta && (
+          {admiteCuotas(m) && (
             <div>
               <dt><label htmlFor="cuotas">Cuotas</label></dt>
               <dd>
-                <select
-                  id="cuotas" value={m.cuotas} disabled={guardando}
-                  onChange={(e) => {
-                    const numero = Number(e.target.value);
-                    void guardar(() => api.fijarCuotas(id, numero));
-                  }}
-                >
-                  {CUOTAS.map((n) => <option key={n} value={n}>{n === 1 ? "Sin cuotas" : n}</option>)}
-                </select>
+                <Cuotas
+                  id="cuotas" valor={m.cuotas} desactivado={guardando}
+                  alCambiar={(numero) => void guardar(() => api.fijarCuotas(id, numero))}
+                />
               </dd>
             </div>
           )}

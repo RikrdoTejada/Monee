@@ -76,7 +76,9 @@ export function simularServidor() {
       return Response.json({ mes, total_centimos: 3850, limite_centimos: null, movimientos: [delMes({})] });
     });
     location.hash = "";
-    // jsdom no lo incluye. En los navegadores nuevos devuelve una promesa.
+    // jsdom no mide elementos ni incluye estos dos.
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    // En los navegadores nuevos devuelve una promesa.
     Element.prototype.scrollIntoView = (async () => {}) as () => void;
   });
   afterEach(cleanup);
